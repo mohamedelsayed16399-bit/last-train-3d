@@ -309,6 +309,9 @@ h3{font-size:16px;font-weight:700;color:#cfd6e6}
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
 <script>if(!window.THREE){document.write('<script src="https://unpkg.com/three@0.150.1/build/three.min.js"><\/script>');}</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/libs/meshopt_decoder.js"></script>
 <script>
 (function(){
 'use strict';
@@ -884,6 +887,67 @@ function buildGun(kind){
   var sight=new T.Mesh(new T.BoxGeometry(0.012,0.02,0.012),new T.MeshBasicMaterial({color:0x9dffcf}));
   sight.position.set(0,0.065,bodyLen*0.85); gun.add(sight);
 }
+/* ---------- موديلات GLTF حقيقية ---------- */
+var MODELS={}; window.__LT_MODELS=MODELS;
+function playAct(h,name,fade){
+  if(!h||!h.acts||h.cur===name)return;
+  var nx=h.acts[name]; if(!nx)return;
+  var pv=h.cur?h.acts[h.cur]:null;
+  nx.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(fade||0.2).play();
+  if(pv)pv.fadeOut(fade||0.2);
+  h.cur=name;
+}
+function makeModelRig(src,scaleH,tint){
+  var g=new T.Group();
+  var inst=THREE.SkeletonUtils.clone(src.scene);
+  g.add(inst);
+  g.updateMatrixWorld(true);
+  var bones=[]; inst.traverse(function(o){ if(o.isBone)bones.push(o); });
+  var hh=1.8,minY=0;
+  if(bones.length){
+    var lo=1e9,hi=-1e9,v=new T.Vector3();
+    for(var i=0;i<bones.length;i++){
+      bones[i].getWorldPosition(v);
+      if(v.y<lo)lo=v.y; if(v.y>hi)hi=v.y;
+    }
+    hh=hi-lo; minY=lo;
+    if(!hh||hh<0.05){ hh=1.8; minY=0; }
+  }
+  var sc=(scaleH||1.75)/hh;
+  inst.scale.setScalar(sc);
+  inst.position.y=-minY*sc;
+  if(tint){
+    inst.traverse(function(o){
+      if(o.isMesh&&o.material){
+        var mm=o.material.clone?o.material.clone():o.material;
+        if(mm.color)mm.color.setHex(tint);
+        o.material=mm;
+      }
+    });
+  }
+  var mixer=new T.AnimationMixer(inst);
+  var acts={}; src.anims.forEach(function(c){acts[c.name]=mixer.clipAction(c);});
+  var shadow=new T.Mesh(new T.CircleGeometry(0.46,14),
+    new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.38,depthWrite:false}));
+  shadow.rotation.x=-Math.PI/2; shadow.position.y=0.012; g.add(shadow);
+  return {g:g,model:inst,mixer:mixer,acts:acts,shadow:shadow,cur:'',isModel:true};
+}
+var MODEL_URLS={zombie:'zombie.glb',human:'human.glb'};
+function loadModels(cb){
+  if(!THREE.GLTFLoader||!THREE.SkeletonUtils){cb();return;}
+  var keys=['zombie','human'],done=0,fired=false;
+  function fin(){ if(++done>=keys.length&&!fired){fired=true;cb();} }
+  keys.forEach(function(k){
+    try{
+      var ld=new THREE.GLTFLoader();
+      var md=window.MeshoptDecoder||THREE.MeshoptDecoder;
+      if(md&&ld.setMeshoptDecoder)ld.setMeshoptDecoder(md);
+      ld.load(MODEL_URLS[k],function(gl){
+        MODELS[k]={scene:gl.scene,anims:gl.animations||[]}; fin();
+      },undefined,function(e){ fin(); });
+    }catch(e){ fin(); }
+  });
+}
 buildGun('pistol');
 gun.position.set(0,-0.30,0.02);
 gun.rotation.x=Math.PI/2;
@@ -1008,20 +1072,22 @@ function updateShells(dt){
 ================================================================== */
 var Z=[];
 var ZTYPES={
-  walker:{hp:100,speed:1.35,dmg:11,scale:1,score:10,money:[9,18],cloth:[0x2f3226,0x3a2020,0x22302a]},
-  runner:{hp:62,speed:2.5,dmg:8,scale:0.94,score:14,money:[12,22],cloth:[0x3d1a1a,0x4a3018,0x24242f]},
-  brute:{hp:260,speed:0.95,dmg:22,scale:1.22,score:25,money:[25,45],cloth:[0x2b2f3a,0x3a2a1a]}
+  walker:{hp:100,speed:1.35,dmg:11,scale:1,score:10,money:[9,18],tint:0x7d8a6e,cloth:[0x2f3226,0x3a2020,0x22302a]},
+  runner:{hp:62,speed:2.5,dmg:8,scale:0.94,score:14,money:[12,22],tint:0x8a6a5e,cloth:[0x3d1a1a,0x4a3018,0x24242f]},
+  brute:{hp:260,speed:0.95,dmg:22,scale:1.22,score:25,money:[25,45],tint:0x6d7a86,cloth:[0x2b2f3a,0x3a2a1a]}
 };
 var boss=null;
 function spawnZombie(kind,x,z){
   var cfg=ZTYPES[kind]||ZTYPES.walker;
-  var h=makeRig({cloth:pick(cfg.cloth),pants:0x15151a,skin:0x8e937c,shoe:0x0b0d10,hairC:0x1a1410});
-  h.g.scale.setScalar(cfg.scale);
+  var h=MODELS.zombie?makeModelRig(MODELS.zombie,1.78*cfg.scale,cfg.tint):makeRig({cloth:pick(cfg.cloth),pants:0x15151a,skin:0x8e937c,shoe:0x0b0d10,hairC:0x1a1410});
+  if(!h.isModel){
+    h.g.scale.setScalar(cfg.scale);
+    h.chest.rotation.x=0.24;
+    var eyeMat=new T.MeshBasicMaterial({color:0xff3b26});
+    var eL=new T.Mesh(new T.SphereGeometry(0.026,6,6),eyeMat); eL.position.set(-0.055,0.03,0.116); h.head.add(eL);
+    var eR=new T.Mesh(new T.SphereGeometry(0.026,6,6),eyeMat); eR.position.set(0.055,0.03,0.116); h.head.add(eR);
+  }
   h.g.position.set(x,0,z);
-  h.chest.rotation.x=0.24;
-  var eyeMat=new T.MeshBasicMaterial({color:0xff3b26});
-  var eL=new T.Mesh(new T.SphereGeometry(0.026,6,6),eyeMat); eL.position.set(-0.055,0.03,0.116); h.head.add(eL);
-  var eR=new T.Mesh(new T.SphereGeometry(0.026,6,6),eyeMat); eR.position.set(0.055,0.03,0.116); h.head.add(eR);
   scene.add(h.g);
   var hpMul=DIFF[game.diff].hp;
   var z0={
@@ -1033,13 +1099,16 @@ function spawnZombie(kind,x,z){
   return z0;
 }
 function spawnBoss(x,z){
-  var h=makeRig({cloth:0x33221f,pants:0x101216,skin:0x82876c,shoe:0x08090b,hairC:0x120e0a});
-  h.g.scale.setScalar(1.75); h.g.position.set(x,0,z); h.chest.rotation.x=0.3;
-  var eyeMat=new T.MeshBasicMaterial({color:0xff5a1e});
-  var eL=new T.Mesh(new T.SphereGeometry(0.03,6,6),eyeMat); eL.position.set(-0.06,0.03,0.118); h.head.add(eL);
-  var eR=new T.Mesh(new T.SphereGeometry(0.03,6,6),eyeMat); eR.position.set(0.06,0.03,0.118); h.head.add(eR);
-  h.armL.sh.scale.set(1.9,1.25,1.9); h.armR.sh.scale.set(1.9,1.25,1.9);
-  h.head.scale.setScalar(1.12);
+  var h=MODELS.zombie?makeModelRig(MODELS.zombie,1.78*1.75,0x5e4a52):makeRig({cloth:0x33221f,pants:0x101216,skin:0x82876c,shoe:0x08090b,hairC:0x120e0a});
+  if(!h.isModel){
+    h.g.scale.setScalar(1.75); h.chest.rotation.x=0.3;
+    var eyeMat=new T.MeshBasicMaterial({color:0xff5a1e});
+    var eL=new T.Mesh(new T.SphereGeometry(0.03,6,6),eyeMat); eL.position.set(-0.06,0.03,0.118); h.head.add(eL);
+    var eR=new T.Mesh(new T.SphereGeometry(0.03,6,6),eyeMat); eR.position.set(0.06,0.03,0.118); h.head.add(eR);
+    h.armL.sh.scale.set(1.9,1.25,1.9); h.armR.sh.scale.set(1.9,1.25,1.9);
+    h.head.scale.setScalar(1.12);
+  }
+  h.g.position.set(x,0,z);
   scene.add(h.g);
   var b={kind:'boss',h:h,pos:h.g.position,hp:900*DIFF[game.diff].hp,maxHp:900*DIFF[game.diff].hp,
     speed:1.55*DIFF[game.diff].spd,dmg:26*DIFF[game.diff].dmg,state:'idle',phase:0,atk:0,stagger:0,dead:false,
@@ -1343,7 +1412,8 @@ function updatePlayer(dt){
   playerH.g.position.copy(P.pos);
   playerH.g.rotation.y=P.yaw+Math.PI;
   var moving=mlen>0.08;
-  animRig(playerH,P.phase,moving?0.9:0.05,{aim:P.aiming});
+  if(playerH.acts){ playerH.mixer.update(dt); playAct(playerH, moving?'Walk':'Idle', 0.18); }
+  else animRig(playerH,P.phase,moving?0.9:0.05,{aim:P.aiming});
   gun.visible=true;
   if(P.recoil>0)P.recoil=Math.max(0,P.recoil-dt*4);
   var rt=W.reloading?1:0;
@@ -1485,8 +1555,10 @@ function updateZombies(dt){
   var px=P.pos.x, pz=P.pos.z;
   for(var i=Z.length-1;i>=0;i--){
     var z=Z[i];
+    if(z.h.mixer)z.h.mixer.update(dt);
     if(z.dead){
       z.deadT+=dt;
+      if(z.h.acts&&!z.h.cur){ playAct(z.h,'ZombieIdle',0.1); }
       z.h.g.rotation.x=Math.min(Math.PI/2,z.deadT*3.0); z.h.shadow.visible=false;
       if(z.deadT>3.0)z.pos.y-=dt*0.7;
       if(z.deadT>4.4){scene.remove(z.h.g);Z.splice(i,1);}
@@ -1522,12 +1594,13 @@ function updateZombies(dt){
         z.state='chase';
       }
       z.h.g.rotation.y=Math.atan2(dx,dz);
-      animRig(z.h,z.phase,0.55,{hunch:0.24,armsFwd:true,headTilt:0.1});
+      if(z.h.acts){ playAct(z.h, z.atk>0.75?'ZombieAttack':'ZombieWalk', 0.22); }
+      else animRig(z.h,z.phase,0.55,{hunch:0.24,armsFwd:true,headTilt:0.1});
       z.atk-=dt;
       if(dist<1.45*z.scale&&z.atk<=0){
         z.atk=z.isBoss?1.5:1.25;
         hitPlayer(z.dmg);
-        z.h.armR.sh.rotation.x=-2.35; z.h.armR.el.rotation.x=-0.15;
+        if(z.h.armR){ z.h.armR.sh.rotation.x=-2.35; z.h.armR.el.rotation.x=-0.15; }
       }
       if(z.isBoss){
         z.special-=dt;
@@ -1545,7 +1618,8 @@ function updateZombies(dt){
       }
     }else{
       z.phase+=dt*1.1;
-      animRig(z.h,z.phase,0.14,{hunch:0.22,armsFwd:true,headTilt:0.1});
+      if(z.h.acts) playAct(z.h,'ZombieIdle',0.3);
+      else animRig(z.h,z.phase,0.14,{hunch:0.22,armsFwd:true,headTilt:0.1});
       z.h.g.rotation.y+=dt*0.35;
     }
   }
@@ -1700,8 +1774,8 @@ function setupLevel3(){
   var top=new T.Mesh(new T.BoxGeometry(2.0,0.1,0.1),barMat); top.position.set(0,2.2,0.9); cageGroup.add(top);
   addProp(cageGroup);
   var cageCol=addColObj(sx,sz+0.9,2.0,0.3);
-  var sH=makeRig({cloth:0x7a4a6a,pants:0x2a2030,skin:0xc99a72,shoe:0x14101a,hairC:0x201412});
-  sH.g.scale.setScalar(0.92);
+  var sH=MODELS.human?makeModelRig(MODELS.human,1.64,0xc09070):makeRig({cloth:0x7a4a6a,pants:0x2a2030,skin:0xc99a72,shoe:0x14101a,hairC:0x201412});
+  if(!sH.isModel)sH.g.scale.setScalar(0.92);
   sH.g.position.set(sx,0,sz); sH.g.rotation.y=Math.PI;
   scene.add(sH.g);
   survivor={h:sH,pos:sH.g.position,freed:false,phase:0};
@@ -1723,10 +1797,12 @@ function updateSurvivor(dt){
     if(!blocked(nx,s.pos.z,0.34))s.pos.x=nx;
     if(!blocked(s.pos.x,nz,0.34))s.pos.z=nz;
     s.phase+=dt*7;
-    animRig(s.h,s.phase,0.75,{});
+    if(s.h.mixer)s.h.mixer.update(dt);
+    if(s.h.acts)playAct(s.h,'Walk',0.2); else animRig(s.h,s.phase,0.75,{});
     s.h.g.rotation.y=Math.atan2(dx,dz);
   }else{
-    animRig(s.h,s.phase,0.05,{});
+    if(s.h.mixer)s.h.mixer.update(dt);
+    if(s.h.acts)playAct(s.h,'Idle',0.2); else animRig(s.h,s.phase,0.05,{});
     s.h.g.rotation.y=angleLerp(s.h.g.rotation.y,Math.atan2(P.pos.x-s.pos.x,P.pos.z-s.pos.z),dt*4);
   }
 }
@@ -2125,6 +2201,18 @@ window.__LT={
   if(el)el.style.backgroundImage='url('+c.toDataURL()+')';
 })();
 init();
+loadModels(function(){
+  if(!MODELS.human)return;
+  try{
+    var old=playerH;
+    var r=makeModelRig(MODELS.human,1.78,0x46586e);
+    var hand=null;
+    r.model.traverse(function(o){ if(!hand&&o.name==='RightHand')hand=o; });
+    if(hand){ hand.add(gun); gun.position.set(0,0.02,0.0); gun.rotation.x=Math.PI/2; gun.scale.setScalar(1.15); }
+    r.g.position.copy(P.pos); scene.add(r.g);
+    playerH=r; if(old&&old.g)scene.remove(old.g);
+  }catch(e){}
+});
 })();
 </script>
 </body>
