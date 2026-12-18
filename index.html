@@ -534,6 +534,51 @@ TEX.blood=function(seed){return mkTex(128,128,function(x,w,h){
   }
   for(var j=0;j<4;j++){ x.strokeStyle='rgba(45,6,8,0.55)'; x.lineWidth=R(1.5,3.5); x.beginPath(); x.moveTo(64,64); x.lineTo(64+R(-60,60),64+R(-30,30)); x.stroke(); }
 },1,1);};
+/* ---- خرائط الأرضية والحيطان: لون + bump + specular (مرسومة على canvas) ---- */
+function tileSeed(a){ var sd=a; return function(){ sd=(sd*16807)%2147483647; return sd/2147483647; }; }
+function floorMaps(){
+  var W=512,s=128,N=W/s, rr=tileSeed(77);
+  var cv=[0,1,2].map(function(){var c=document.createElement('canvas');c.width=c.height=W;return c;});
+  var xc=cv[0].getContext('2d'), xb=cv[1].getContext('2d'), xs=cv[2].getContext('2d');
+  xc.fillStyle='#1b1d21'; xc.fillRect(0,0,W,W); xb.fillStyle='#000'; xb.fillRect(0,0,W,W); xs.fillStyle='#222'; xs.fillRect(0,0,W,W);
+  for(var i=0;i<N;i++)for(var j=0;j<N;j++){
+    var g=Math.floor((rr()-0.5)*26), x0=i*s+4,y0=j*s+4,w=s-8;
+    xc.fillStyle='rgb('+(46+g)+','+(48+g)+','+(54+g)+')'; xc.fillRect(x0,y0,w,w);
+    var gr=xc.createLinearGradient(x0,y0,x0+w,y0+w); gr.addColorStop(0,'rgba(255,255,255,'+(0.04+rr()*0.05)+')'); gr.addColorStop(1,'rgba(0,0,0,'+(0.10+rr()*0.1)+')');
+    xc.fillStyle=gr; xc.fillRect(x0,y0,w,w);
+    var h=120+Math.floor(rr()*50); xb.fillStyle='rgb('+h+','+h+','+h+')'; xb.fillRect(x0,y0,w,w);
+    xs.fillStyle='rgb('+(70+Math.floor(rr()*60))+','+(70+Math.floor(rr()*60))+','+(70+Math.floor(rr()*60))+')'; xs.fillRect(x0,y0,w,w);
+    if(rr()<0.35){ xc.strokeStyle='rgba(5,5,6,0.8)'; xb.strokeStyle='#000'; xc.lineWidth=xb.lineWidth=1.5;
+      var cx=x0+rr()*w, cy=y0+rr()*w; xc.beginPath();xb.beginPath(); xc.moveTo(cx,cy);xb.moveTo(cx,cy);
+      for(var k=0;k<5;k++){cx+=(rr()-0.5)*40;cy+=(rr()-0.4)*40;xc.lineTo(cx,cy);xb.lineTo(cx,cy);} xc.stroke();xb.stroke(); }
+  }
+  for(var q=0;q<26;q++){ var px=rr()*W,py=rr()*W,pr=14+rr()*46;
+    var g1=xc.createRadialGradient(px,py,0,px,py,pr); g1.addColorStop(0,'rgba(6,5,4,0.55)'); g1.addColorStop(1,'rgba(6,5,4,0)'); xc.fillStyle=g1; xc.fillRect(px-pr,py-pr,pr*2,pr*2);
+    if(q%4===0){ var g2=xs.createRadialGradient(px,py,0,px,py,pr); g2.addColorStop(0,'rgba(255,255,255,0.9)'); g2.addColorStop(1,'rgba(255,255,255,0)'); xs.fillStyle=g2; xs.fillRect(px-pr,py-pr,pr*2,pr*2); } }
+  var out=cv.map(function(c,idx){ var t=new T.CanvasTexture(c); t.wrapS=t.wrapT=T.RepeatWrapping; t.repeat.set(5,22); if(idx===0&&T.sRGBEncoding)t.encoding=T.sRGBEncoding; return t; });
+  return {map:out[0],bump:out[1],spec:out[2]};
+}
+function wallMaps(){
+  var W=512,s=64,N=W/s, rr=tileSeed(31);
+  var cv=[0,1,2].map(function(){var c=document.createElement('canvas');c.width=c.height=W;return c;});
+  var xc=cv[0].getContext('2d'), xb=cv[1].getContext('2d'), xs=cv[2].getContext('2d');
+  xc.fillStyle='#4b4840'; xc.fillRect(0,0,W,W); xb.fillStyle='#000'; xb.fillRect(0,0,W,W); xs.fillStyle='#303030'; xs.fillRect(0,0,W,W);
+  for(var i=0;i<N;i++)for(var j=0;j<N;j++){
+    var g=Math.floor((rr()-0.5)*22), x0=i*s+2,y0=j*s+2,w=s-4;
+    xc.fillStyle='rgb('+(184+g)+','+(177+g)+','+(160+g)+')'; xc.fillRect(x0,y0,w,w);
+    var gr=xc.createLinearGradient(x0,y0,x0,y0+w); gr.addColorStop(0,'rgba(255,255,255,0.10)'); gr.addColorStop(1,'rgba(0,0,0,0.10)'); xc.fillStyle=gr; xc.fillRect(x0,y0,w,w);
+    var h=150+Math.floor(rr()*40); xb.fillStyle='rgb('+h+','+h+','+h+')'; xb.fillRect(x0,y0,w,w);
+    xs.fillStyle='rgb('+(150+Math.floor(rr()*60))+','+(150+Math.floor(rr()*60))+','+(150+Math.floor(rr()*60))+')'; xs.fillRect(x0,y0,w,w);
+  }
+  xc.fillStyle='#1d6b4f'; xc.fillRect(0,W*0.52,W,16); xc.fillRect(0,W*0.64,W,6);
+  var sg=xc.createLinearGradient(0,0,0,W); sg.addColorStop(0,'rgba(0,0,0,0.0)'); sg.addColorStop(0.55,'rgba(10,8,6,0.0)'); sg.addColorStop(1,'rgba(10,8,6,0.78)');
+  xc.fillStyle=sg; xc.fillRect(0,0,W,W);
+  var sg2=xc.createLinearGradient(0,0,0,W); sg2.addColorStop(0,'rgba(8,6,4,0.45)'); sg2.addColorStop(0.18,'rgba(8,6,4,0)'); xc.fillStyle=sg2; xc.fillRect(0,0,W,W);
+  for(var d=0;d<26;d++){ var dx=rr()*W, dl=40+rr()*170, dy=rr()*W*0.5; var dg=xc.createLinearGradient(0,dy,0,dy+dl); dg.addColorStop(0,'rgba(20,14,10,0.0)'); dg.addColorStop(0.3,'rgba(20,14,10,0.32)'); dg.addColorStop(1,'rgba(20,14,10,0)'); xc.fillStyle=dg; xc.fillRect(dx,dy,2+rr()*5,dl); }
+  for(var q=0;q<40;q++){ var px=rr()*W,py=rr()*W,pr=10+rr()*34; var g1=xc.createRadialGradient(px,py,0,px,py,pr); g1.addColorStop(0,'rgba(12,9,6,0.4)'); g1.addColorStop(1,'rgba(12,9,6,0)'); xc.fillStyle=g1; xc.fillRect(px-pr,py-pr,pr*2,pr*2); }
+  var out=cv.map(function(c,idx){ var t=new T.CanvasTexture(c); t.wrapS=t.wrapT=T.RepeatWrapping; t.repeat.set(4,2); if(idx===0&&T.sRGBEncoding)t.encoding=T.sRGBEncoding; return t; });
+  return {map:out[0],bump:out[1],spec:out[2]};
+}
 TEX.mural=function(){
   return mkTex(512,256,function(x,w,h){
     x.fillStyle='#0d1a2b';x.fillRect(0,0,w,h);
@@ -593,8 +638,10 @@ var MAT={
 var ST={X:7.4,Z:30,H:5.4};   // حدود الرصيف
 
 function buildStation(){
-  MAT.floor=new T.MeshLambertMaterial({map:TEX.floor()});
-  MAT.wall=new T.MeshLambertMaterial({map:TEX.wall()});
+  var FM=floorMaps(), WM=wallMaps();
+  MAT.col=new T.MeshLambertMaterial({map:TEX.concrete(),color:0xa6a49c});
+  MAT.floor=new T.MeshPhongMaterial({map:FM.map,bumpMap:FM.bump,bumpScale:1.6,specularMap:FM.spec,specular:0x555a66,shininess:38});
+  MAT.wall=new T.MeshPhongMaterial({map:WM.map,bumpMap:WM.bump,bumpScale:1.2,specularMap:WM.spec,specular:0x222226,shininess:14});
   MAT.ceil=new T.MeshLambertMaterial({map:TEX.ceil()});
 
   // أرضية الرصيف
@@ -638,7 +685,7 @@ function buildStation(){
   // عمدان
   for(var z=-28;z<=28;z+=10){
     [-4.9,4.9].forEach(function(x){
-      box(0.6,ST.H,0.6,x,ST.H/2,z,MAT.wall,{col:true});
+      box(0.6,ST.H,0.6,x,ST.H/2,z,MAT.col,{col:true});
     });
   }
   // كراسي
@@ -781,6 +828,7 @@ var exitL=new T.PointLight(0x4dff9a,1.0,9,2); exitL.position.set(0,3.0,-28.3); s
   gateDoorR=box(3.2,2.6,0.16,1.6,1.3,-29.4,gateMat);
   var frameMat=new T.MeshLambertMaterial({color:0x5b636f});
   box(0.25,3.0,0.3,-3.4,1.5,-29.4,frameMat); box(0.25,3.0,0.3,3.4,1.5,-29.4,frameMat);
+  box(4.0,2.9,0.24,-5.4,1.45,-29.4,MAT.wall,{col:true}); box(4.0,2.9,0.24,5.4,1.45,-29.4,MAT.wall,{col:true});
   box(7.0,0.3,0.3,0,3.0,-29.4,frameMat);
   var exitSign=new T.Mesh(new T.PlaneGeometry(1.6,0.5),new T.MeshBasicMaterial({map:TEX.sign('مخرج',''),transparent:true}));
   exitSign.position.set(0,3.35,-29.3); world.add(exitSign);
@@ -1927,6 +1975,7 @@ function clearLevel(){
   props.length=0;
   INTER.length=0; nearInter=null; interProgress=0;
   survivor=null; cageGroup=null;
+  for(var gi=0;gi<gateCols.length;gi++)removeCol(gateCols[gi]);
   gateCols=[]; gateOpen=false; gateAnim=0;
   gateDoorL.position.y=1.3; gateDoorR.position.y=1.3;
   interBtn.classList.remove('on');
@@ -2023,8 +2072,12 @@ function updateSurvivor(dt){
     s.h.g.rotation.y=angleLerp(s.h.g.rotation.y,Math.atan2(P.pos.x-s.pos.x,P.pos.z-s.pos.z),dt*4);
   }
 }
+function addGateCols(){
+  gateCols=[]; gateCols.push(addColObj(-1.6,-29.4,3.2,0.2)); gateCols.push(addColObj(1.6,-29.4,3.2,0.2));
+}
 function startLevel(n){
   clearLevel();
+  addGateCols();
   game.level=n; game.panels=0; game.key=false; game.bossDead=false; game.winObjective=false;
   resetPlayer();
   if(n===1)setupLevel1();
@@ -2330,6 +2383,7 @@ var lastT=0;
 function loop(t){
   requestAnimationFrame(loop);
   var now=t/1000;
+  var realDt=lastT?Math.max(0.0001,now-lastT):0.016;
   var dt=lastT?Math.min(0.05,now-lastT):0.016;
   lastT=now;
   if(window.__LT_TS)dt*=window.__LT_TS;
@@ -2364,8 +2418,8 @@ function loop(t){
   updateShells(dt);
   updateFlicker(dt);
   updateCamera(dt);
-  renderer.render(scene,camera);
-  measurePerf(dt);
+  if(!window.__LT_NORENDER)renderer.render(scene,camera);
+  measurePerf(realDt);
 }
 
 /* ==================================================================
@@ -2375,8 +2429,6 @@ function init(){
   resize();
   buildStation();
   dressStation();
-  gateCols.push(addColObj(-1.6,-29.4,3.2,0.2));
-  gateCols.push(addColObj(1.6,-29.4,3.2,0.2));
   applyQuality();
   A.on=save.sound;
   updateMoneyHUD(); updateAmmoHUD(); updateHpHUD();
@@ -2392,6 +2444,24 @@ window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); win
 
 /* أدوات تجربة داخلية */
 window.__LT={
+  level:function(n){ startLevel(n); },
+  stepSim:function(n,step){
+    var dt=step||1/30, i;
+    for(i=0;i<n;i++){
+      if(game.state!=='playing')break;
+      game.time+=dt; game.levelTime+=dt; game.runTime+=dt;
+      updatePlayer(dt); updateZombies(dt); updateCoins(dt); updateSpawner(dt);
+      updateInteractions(dt); updateSurvivor(dt); updateGate(dt); updateObjectives(dt);
+      if(input.fire)tryFire();
+      if(input.meleeQ){input.meleeQ=false;tryMelee();}
+      if(input.reloadQ){input.reloadQ=false;startReload();}
+      if(input.medQ){input.medQ=false;useMed();}
+      if(input.swapQ){input.swapQ=false;switchWeapon(1);}
+      if(W.reloading&&game.time>=W.reloadEnd){W.reloading=false;W.ammo[W.cur]=magSize(W.cur);updateAmmoHUD();}
+      updateHUD(dt); updateParticles(dt); updateTracers(dt); updateShells(dt); updateCamera(dt);
+    }
+    return i;
+  },
   start:function(l,d){ save.diff=(typeof d==='number'?d:save.diff); game.diff=save.diff; game.winObjective=false; startLevel(l||1); },
   state:function(){ return {state:game.state,level:game.level,hp:Math.round(P.hp),maxHp:P.maxHp,ammo:W.ammo[W.cur],weapon:W.cur,
     zombies:aliveCount(),money:Math.round(game.money),objective:game.objective,fps:perf.fps,quality:QUALITY.level,
@@ -2401,6 +2471,28 @@ window.__LT={
   yaw:function(y){ cam.yaw=y; },
   pitch:function(p){ cam.pitch=p; },
   fire:function(){ tryFire(); },
+  reload:function(){ input.reloadQ=true; },
+  bossInfo:function(){ return boss?{x:boss.pos.x,z:boss.pos.z,hp:boss.hp,dead:boss.dead}:null; },
+  aimBoss:function(){ if(!boss)return false; var bx=boss.pos.x,bz=boss.pos.z,by=1.1*boss.scale;
+    var dx=bx-camera.position.x,dy=by-camera.position.y,dz=bz-camera.position.z,l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1;
+    cam.yaw=Math.atan2(-dx,-dz); cam.pitch=Math.asin(dy/l); input.aim=true; return true; },
+  audio:function(){ return A; },
+  camYaw:function(){ return cam.yaw; },
+  setFire:function(b){ input.fire=!!b; },
+  setInteract:function(b){ input.interact=!!b; },
+  melee:function(){ input.meleeQ=true; },
+  equip:function(k){ if(k!=='pistol'&&!save.weapons[k])return false; W.cur=k; updateAmmoHUD(); return true; },
+  med:function(){ input.medQ=true; },
+  blockedAt:function(x,z,r){ return blocked(x,z,r); },
+  aimAt:function(x,y,z){ var dx=x-camera.position.x,dy=y-camera.position.y,dz=z-camera.position.z,l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1;
+    cam.yaw=Math.atan2(-dx,-dz); cam.pitch=Math.asin(dy/l); },
+  snap:function(){ return {
+    p:{x:P.pos.x,z:P.pos.z,hp:P.hp,dead:P.dead,ammo:W.ammo[W.cur],reloading:W.reloading,med:P.med,cx:camera.position.x,cy:camera.position.y,cz:camera.position.z},
+    zs:Z.filter(function(z){return !z.dead;}).map(function(z){return {x:z.pos.x,z:z.pos.z,boss:!!z.isBoss,s:z.scale,hp:z.hp};}),
+    inter:INTER.map(function(i){return {x:i.x,z:i.z,r:i.r,hold:i.hold,label:i.label,done:!!i.done};}),
+    gateOpen:gateOpen, level:game.level, state:game.state, bossSpawned:bossSpawned, bossDead:game.bossDead,
+    cur:W.cur, owned:save.weapons, money:Math.round(game.money), kills:game.kills,
+    surv:survivor?{x:survivor.pos.x,z:survivor.pos.z,freed:survivor.freed}:null, runTime:game.runTime, levelTime:game.levelTime}; },
   spawn:function(k,x,z){ var zz=spawnZombie(k||'walker',x,z); zz.state='chase'; return true; },
   killAll:function(){ for(var i=0;i<Z.length;i++){ if(!Z[i].dead)killZombie(Z[i]); } },
   money:function(v){ game.money=v; updateMoneyHUD(); },
