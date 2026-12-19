@@ -1054,28 +1054,33 @@ function buildGun(kind){
   var _gr=Math.random; Math.random=function(){return 0.5;};   // أي ميش جديد بيسحب ٤ أرقام للـUUID — مقفول
   try{
   while(gun.children.length)gun.remove(gun.children[0]);
-  var bodyLen=kind==='pistol'?0.20:(kind==='shotgun'?0.46:0.38);
-  var slide=new T.Mesh(new T.BoxGeometry(0.055,0.075,bodyLen),gunMetal);
-  slide.position.set(0,0.02,bodyLen/2); gun.add(slide);
-  var grip=new T.Mesh(new T.BoxGeometry(0.05,0.15,0.07),gunDark);
-  grip.position.set(0,-0.075,-0.02); grip.rotation.x=-0.18; gun.add(grip);
-  var barrel=new T.Mesh(new T.CylinderGeometry(0.017,0.017,kind==='pistol'?0.10:0.26,8),gunDark);
-  barrel.rotation.x=Math.PI/2; barrel.position.set(0,0.035,bodyLen+0.03); gun.add(barrel);
-  if(kind!=='pistol'){
-    var mag=new T.Mesh(new T.BoxGeometry(0.045,0.16,0.06),gunDark);
-    mag.position.set(0,-0.10,0.06); mag.rotation.x=0.12; gun.add(mag);
-    var stock=new T.Mesh(new T.BoxGeometry(0.05,0.09,0.22),gunWood);
-    stock.position.set(0,-0.01,-0.14); gun.add(stock);
+  var steel=new T.MeshLambertMaterial({color:0x555d66});
+  var dark=new T.MeshLambertMaterial({color:0x2a2f36});
+  var gripMat=new T.MeshLambertMaterial({color:0x3a2f26});
+  if(kind==='pistol'){
+    // مسدس: سلايد مربّع + فريم + مقبض مايل + واقي زناد (فراغ حقيقي)
+    var slide=new T.Mesh(new T.BoxGeometry(0.030,0.032,0.200),steel); slide.position.set(0,0.030,0.100); gun.add(slide);
+    var slideTop=new T.Mesh(new T.BoxGeometry(0.026,0.006,0.196),new T.MeshLambertMaterial({color:0x8a929c})); slideTop.position.set(0,0.048,0.100); gun.add(slideTop);
+    var frame=new T.Mesh(new T.BoxGeometry(0.026,0.016,0.150),dark); frame.position.set(0,0.010,0.075); gun.add(frame);
+    var guardF=new T.Mesh(new T.BoxGeometry(0.020,0.006,0.045),dark); guardF.position.set(0,-0.020,0.075); gun.add(guardF);
+    var guardB=new T.Mesh(new T.BoxGeometry(0.020,0.024,0.008),dark); guardB.position.set(0,-0.008,0.052); gun.add(guardB);
+    var grip=new T.Mesh(new T.BoxGeometry(0.026,0.090,0.042),gripMat); grip.position.set(0,-0.048,0.014); grip.rotation.x=-0.22; gun.add(grip);
+    var mag=new T.Mesh(new T.BoxGeometry(0.028,0.010,0.040),dark); mag.position.set(0,-0.092,0.004); gun.add(mag);
+    var fsight=new T.Mesh(new T.BoxGeometry(0.004,0.006,0.004),dark); fsight.position.set(0,0.053,0.190); gun.add(fsight);
+    var rsight=new T.Mesh(new T.BoxGeometry(0.016,0.005,0.005),dark); rsight.position.set(0,0.053,0.020); gun.add(rsight);
+    var muzzleRing=new T.Mesh(new T.CylinderGeometry(0.008,0.008,0.012,8),dark); muzzleRing.rotation.x=Math.PI/2; muzzleRing.position.set(0,0.030,0.204); gun.add(muzzleRing);
+  } else {
+    var bodyLen=kind==='shotgun'?0.46:0.38;
+    var recv=new T.Mesh(new T.BoxGeometry(0.045,0.060,bodyLen*0.55),steel); recv.position.set(0,0.010,bodyLen*0.35); gun.add(recv);
+    var barrel=new T.Mesh(new T.CylinderGeometry(0.014,0.014,bodyLen*0.60,8),dark); barrel.rotation.x=Math.PI/2; barrel.position.set(0,0.026,bodyLen*0.85); gun.add(barrel);
+    var grip=new T.Mesh(new T.BoxGeometry(0.030,0.085,0.040),gripMat); grip.position.set(0,-0.045,0.020); grip.rotation.x=-0.25; gun.add(grip);
+    var mag=new T.Mesh(new T.BoxGeometry(0.032,0.070,0.038),dark); mag.position.set(0,-0.050,0.085); gun.add(mag);
+    var stock=new T.Mesh(new T.BoxGeometry(0.036,0.055,0.150),new T.MeshLambertMaterial({color:0x4a2f1c})); stock.position.set(0,-0.004,-0.075); gun.add(stock);
+    if(kind==='shotgun'){
+      var pump=new T.Mesh(new T.BoxGeometry(0.050,0.040,0.120),new T.MeshLambertMaterial({color:0x4a2f1c})); pump.position.set(0,-0.006,bodyLen*0.62); gun.add(pump);
+    }
+    var sight=new T.Mesh(new T.BoxGeometry(0.010,0.012,0.010),new T.MeshBasicMaterial({color:0x9dffcf})); sight.position.set(0,0.048,bodyLen*0.30); gun.add(sight);
   }
-  if(kind==='shotgun'){
-    var pump=new T.Mesh(new T.BoxGeometry(0.06,0.055,0.16),gunWood);
-    pump.position.set(0,-0.035,bodyLen-0.08); gun.add(pump);
-  }
-  var sight=new T.Mesh(new T.BoxGeometry(0.012,0.02,0.012),new T.MeshBasicMaterial({color:0x9dffcf}));
-  sight.position.set(0,0.065,bodyLen*0.85); gun.add(sight);
-  // حافة فاتحة على الضهر — عشان السلاح يبان على الجسم الغامق
-  var edge=new T.Mesh(new T.BoxGeometry(0.058,0.008,bodyLen*0.92),new T.MeshLambertMaterial({color:0x8f97a1}));
-  edge.position.set(0,0.058,bodyLen*0.5); gun.add(edge);
   } finally { Math.random=_gr; }
 }
 /* ---------- موديلات GLTF حقيقية ---------- */
@@ -3168,7 +3173,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v42-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v43-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
@@ -3369,7 +3374,7 @@ loadModels(function(){
         }
       }
     });
-    if(hand){ hand.add(gunMount); gunMount.add(gun); gunMount.rotation.set(-Math.PI/2,0,0); gun.scale.setScalar(115); }   // ملاحظة: أي offset في مساحة البون بيتضرب في سكال البون (~0.0007) فمش بيحرك حاجة — التحريك لازم يبقى على السلاح نفسه   // البون بتاع Mixamo بيصغّر السلاح — القياس من الفريم: كان ~٦ سم
+    if(hand){ hand.add(gunMount); gunMount.add(gun); gunMount.rotation.set(-Math.PI/2,0,0); gun.scale.setScalar(140); }   // ملاحظة: أي offset في مساحة البون بيتضرب في سكال البون (~0.0007) فمش بيحرك حاجة — التحريك لازم يبقى على السلاح نفسه   // البون بتاع Mixamo بيصغّر السلاح — القياس من الفريم: كان ~٦ سم
     r.g.position.copy(P.pos); scene.add(r.g);
     playerH=r; if(old&&old.g)scene.remove(old.g);
   }catch(e){}
