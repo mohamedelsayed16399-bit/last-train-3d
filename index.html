@@ -1046,6 +1046,8 @@ var strapR=strapL.clone(); strapR.position.x=0.14; strapR.rotation.z=-0.15; play
 
 /* ---------- موديل السلاح ---------- */
 var gun=new T.Group();
+var ARM_POSE=[0.8,0.0,0.0];   // اتقاس: muzzle dot 0.323 (كان 0.246) وside 0.058 (كان 0.369) — الفوهة قدام الكتف ومش جوه الجسم
+var armRBone=null, foreRBone=null;   // رفع الذراع (كتف/كوع) — تصحيح فوق الأنيميشن، مش IK كامل
 var gunMount=(function(){ var _r=Math.random; Math.random=function(){return 0.5;}; try{ return new T.Group(); } finally { Math.random=_r; } })();   // مقبض الإيد — والـUUID بتاعه مقفول عشان ما يحركش تيار اللعب
 var gunMetal=new T.MeshLambertMaterial({color:0x4a5158});
 var gunDark=new T.MeshLambertMaterial({color:0x2b3036});
@@ -1711,6 +1713,8 @@ function updatePlayer(dt){
   var moving=mlen>0.08;
   if(playerH.acts){ playerH.mixer.update(dt); playAct(playerH, moving?'Run':'Idle', 0.18); }
   else animRig(playerH,P.phase,moving?0.9:0.05,{aim:P.aiming});
+  if(armRBone){ armRBone.rotation.x+=ARM_POSE[0]; armRBone.rotation.z+=ARM_POSE[1]; }
+  if(foreRBone){ foreRBone.rotation.x+=ARM_POSE[2]; }
   gun.visible=true;
   if(P.recoil>0)P.recoil=Math.max(0,P.recoil-dt*4);
   var rt=W.reloading?1:0;
@@ -3173,7 +3177,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v43-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v44-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
@@ -3213,6 +3217,7 @@ window.__LT={
       var dx=v.x-P.pos.x, dz=v.z-P.pos.z;
       return {dot:Math.round((dx*fx+dz*fz)*1000)/1000, side:Math.round((dx*(-fz)+dz*fx)*1000)/1000,
               up:Math.round((v.y-P.pos.y)*1000)/1000, mx:Math.round(v.x*100)/100, mz:Math.round(v.z*100)/100}; },
+  armpose:function(a,b,c){ ARM_POSE[0]=a; ARM_POSE[1]=b||0; ARM_POSE[2]=c||0; return ARM_POSE.slice(); },
   gunrot:function(x,y,z){ gunMount.rotation.set(x,y,z); return [gunMount.rotation.x,gunMount.rotation.y,gunMount.rotation.z]; },
   gunvis:function(v){ gun.visible=!!v; return gun.visible; },
   lights:function(){ var out=[]; scene.traverse(function(o){ if(o.isLight){ var v=new T.Vector3(); o.getWorldPosition(v);
@@ -3342,7 +3347,9 @@ loadModels(function(){
     var r=makeModelRig(MODELS.human,1.5);
     var hand=null;
     r.model.traverse(function(o){
-      if(!hand&&/righthand$/i.test(o.name||''))hand=o;   // Mixamo بيسميها mixamorigRightHand — الاسم القديم ما كانش بيطابق أبدًا
+      if(!hand&&/righthand$/i.test(o.name||''))hand=o;
+      if(!armRBone&&/rightarm$/i.test(o.name||''))armRBone=o;
+      if(!foreRBone&&/rightforearm$/i.test(o.name||''))foreRBone=o;   // Mixamo بيسميها mixamorigRightHand — الاسم القديم ما كانش بيطابق أبدًا
       if(o.isMesh&&o.material){
         var mats=Array.isArray(o.material)?o.material:[o.material];
         for(var mi=0;mi<mats.length;mi++){
