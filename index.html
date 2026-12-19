@@ -367,16 +367,19 @@ A.resume=function(){if(A.ctx&&A.ctx.state==='suspended')A.ctx.resume();};
 A.now=function(){return A.ctx?A.ctx.currentTime:0};
 A.gainNode=function(v,pan){var g=A.ctx.createGain();g.gain.value=v;if(pan!==undefined&&A.ctx.createStereoPanner){var p=A.ctx.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);p.connect(A.master);}else g.connect(A.master);return g;};
 A.noiseSrc=function(){var s=A.ctx.createBufferSource();s.buffer=A.noise;s.loop=true;return s;};
+var _aseed=12345; function arnd(){ _aseed=(_aseed*1103515245+12345)&0x7fffffff; return _aseed/0x7fffffff; }
 A.shot=function(kind,pan){
+  var pv=0.93+arnd()*0.14, bodyF=(kind==='shotgun'?150:190)*pv;
+  window.__SHOT_PITCH=Math.round(bodyF*10)/10;
   if(!A.ready||!A.on)return; var c=A.ctx,t=c.currentTime;
-  var src=A.noiseSrc(), f=c.createBiquadFilter(), g=A.gainNode(0,pan);
+  var src=A.noiseSrc(), f=c.createBiquadFilter(), g=A.gainNode(0,pan);   // كل طلقة بنبرة مختلفة شوية — كانت كلها متطابقة حرفيًا فبتسمع كآلة
   f.type='lowpass';
-  if(kind==='shotgun'){f.frequency.setValueAtTime(2600,t);f.frequency.exponentialRampToValueAtTime(320,t+0.22);g.gain.setValueAtTime(0.5,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.3);}
-  else if(kind==='smg'){f.frequency.setValueAtTime(3200,t);f.frequency.exponentialRampToValueAtTime(700,t+0.09);g.gain.setValueAtTime(0.24,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.11);}
-  else{f.frequency.setValueAtTime(2800,t);f.frequency.exponentialRampToValueAtTime(500,t+0.13);g.gain.setValueAtTime(0.34,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.17);}
+  if(kind==='shotgun'){f.frequency.setValueAtTime(2600*pv,t);f.frequency.exponentialRampToValueAtTime(320*pv,t+0.22);g.gain.setValueAtTime(0.5,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.3);}
+  else if(kind==='smg'){f.frequency.setValueAtTime(3200*pv,t);f.frequency.exponentialRampToValueAtTime(700*pv,t+0.09);g.gain.setValueAtTime(0.24,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.11);}
+  else{f.frequency.setValueAtTime(2800*pv,t);f.frequency.exponentialRampToValueAtTime(500*pv,t+0.13);g.gain.setValueAtTime(0.34,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.17);}
   src.connect(f);f.connect(g);src.start(t);src.stop(t+0.34);
   var o=c.createOscillator(),og=A.gainNode(0,pan);o.type='triangle';
-  o.frequency.setValueAtTime(kind==='shotgun'?150:190,t);o.frequency.exponentialRampToValueAtTime(48,t+0.12);
+  o.frequency.setValueAtTime(bodyF,t);o.frequency.exponentialRampToValueAtTime(48,t+0.12);
   og.gain.setValueAtTime(0.22,t);og.gain.exponentialRampToValueAtTime(0.001,t+0.14);
   o.connect(og);o.start(t);o.stop(t+0.16);
 };
@@ -3263,7 +3266,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v63-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v64-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
@@ -3330,6 +3333,7 @@ window.__LT={
   steps:function(){ return window.__STEP_N||0; },
   groangeo:function(){ return window.__GROAN_GEO||null; },
   groanpan:function(){ return window.__GROAN_PAN===undefined?null:window.__GROAN_PAN; },
+  shotpitch:function(){ return window.__SHOT_PITCH||null; },
   buzzes:function(){ return {n:window.__BUZZ_N||0, last:window.__BUZZ_LAST||0, has:!!(navigator.vibrate)}; },
   lands:function(){ return window.__LAND_N||0; },
   jump:function(){ input.jumpQ=true; },
