@@ -3119,7 +3119,12 @@ function setupLevel1(){
   setObjective('هات مفتاح البوابة من كشك التذاكر',new T.Vector3(-4.05,0,16));
 }
 function setupLevel2(){
-  var spots=[[-13.5,-26],[13.5,-26],[-14,20]];
+  // ٦ أماكن مرشحة، وكل دور بيختار ٣ منهم بترتيب مختلف — نفس اللوحات ونفس الميكانيكا، طريق مختلف
+  var PANEL_POOL=[[-13.5,-26],[13.5,-26],[-14,20],[13.5,20],[-14,-4],[14,-4]];
+  var spots=PANEL_POOL.slice();
+  for(var si=spots.length-1;si>0;si--){ var sj=Math.floor(Math.random()*(si+1)); var st=spots[si]; spots[si]=spots[sj]; spots[sj]=st; }
+  spots=spots.slice(0,3);
+  window.__PANELSPOTS=spots.map(function(q){return q.slice();});
   spots.forEach(function(s,i){
     var g=new T.Group(); g.position.set(s[0],0,s[1]);
     var body=new T.Mesh(new T.BoxGeometry(1.15,1.55,0.55),new T.MeshLambertMaterial({color:0x4a5560}));
@@ -4117,7 +4122,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v166-2026-12-19';window.FINGERPRINT='35765145';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v172-2026-12-19';window.FINGERPRINT='29eceda7';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   zset:function(i,state,x,zz,yaw){ var o=Z[i]; if(!o)return null; if(state)o.state=state; if(typeof x==='number')o.pos.x=x; if(typeof zz==='number')o.pos.z=zz; if(typeof yaw==='number')o.h.g.rotation.y=yaw; return o.state; },
@@ -4301,6 +4306,7 @@ window.__LT={
     return o; },
   profOn:function(v){ window.__LT_PROF=(v!==false); return !!window.__LT_PROF; },
   off:function(k,v){ var O=window.__LT_OFF||(window.__LT_OFF={}); O[k]=(v!==false); return O[k]; },
+  panelSpots:function(){ return (window.__PANELSPOTS||[]).map(function(q){return q.slice();}); },
   input:function(){ return {mx:+input.mx.toFixed(3),my:+input.my.toFixed(3),fire:!!input.fire,aim:!!input.aim,interact:!!input.interact,jumpQ:!!input.jumpQ,meleeQ:!!input.meleeQ,reloadQ:!!input.reloadQ,medQ:!!input.medQ,swapQ:!!input.swapQ}; },
   teachLog:function(){ return window.__TEACH_LOG||{}; },
   teachLogReset:function(){ teachLogReset(); return true; },
