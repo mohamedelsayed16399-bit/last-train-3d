@@ -44,6 +44,18 @@ if [ -f qa/teach.mjs ]; then
 else
   echo "FAIL qa/teach.mjs مش موجود"; FAIL=1
 fi
+echo "== 6) الإدخال مش بيلتصق (كل إدخال يرجع صفر بعد السيب)"
+if [ -f qa/inputlatch.mjs ]; then
+  DIR3=$(cd "$(dirname "$FILE")" && pwd); BASE3=$(basename "$FILE")
+  PORT3=$((9300 + RANDOM % 400))
+  python3 -m http.server $PORT3 --directory "$DIR3" >/dev/null 2>&1 & SRV3=$!
+  for i in $(seq 1 25); do (exec 3<>/dev/tcp/127.0.0.1/$PORT3) 2>/dev/null && break; sleep 0.3; done
+  node qa/inputlatch.mjs "http://localhost:$PORT3/$BASE3" || FAIL=1
+  node qa/inputlatch.mjs "http://localhost:$PORT3/$BASE3" --control || FAIL=1
+  kill $SRV3 2>/dev/null
+else
+  echo "FAIL qa/inputlatch.mjs مش موجود"; FAIL=1
+fi
 if [ "$FAIL" != "0" ]; then echo "RESULT FAIL"; exit 1; fi
 echo "RESULT OK"
 exit 0
