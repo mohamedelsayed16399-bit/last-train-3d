@@ -1501,7 +1501,7 @@ function spawnZombie(kind,x,z){
   var eyes=addEyes(h,0xd41a0e,0.030);
   var hpMul=DIFF[game.diff].hp;
   var z0={
-    kind:kind,h:h,pos:h.g.position,hp:cfg.hp*hpMul*(1+Math.min(1.6,game.levelTime/170)),maxHp:cfg.hp*hpMul*(1+Math.min(1.6,game.levelTime/170)),speed:cfg.speed*DIFF[game.diff].spd*(game.speedMul||1),   // السرعة بتزيد مع وقت الدور (تصعيد)
+    kind:kind,h:h,pos:h.g.position,hp:cfg.hp*hpMul*(1+Math.min(0.8,game.levelTime/240)),maxHp:cfg.hp*hpMul*(1+Math.min(0.8,game.levelTime/240)),speed:cfg.speed*DIFF[game.diff].spd*(game.speedMul||1),   // السرعة بتزيد مع وقت الدور (تصعيد)
     dmg:cfg.dmg*DIFF[game.diff].dmg,state:'idle',phase:rnd(0,6.3),atk:0,stagger:0,dead:false,deadT:0,
     groanT:rnd(1,5),money:cfg.money,scale:cfg.scale,radius:0.45*cfg.scale,idleT:0,knock:new T.Vector3(),eyes:eyes
   };
@@ -3552,7 +3552,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v121-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v118-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
@@ -3579,8 +3579,6 @@ window.__LT={
     zombies:aliveCount(),money:Math.round(game.money),objective:game.objective,fps:perf.fps,quality:QUALITY.level,cap:QUALITY.zombieCap,fog:scene.fog.density,
     pos:[Math.round(P.pos.x*10)/10,Math.round(P.pos.z*10)/10],bossHp:boss?Math.round(boss.hp):0,
     gateOpen:gateOpen,panels:game.panels,freed:survivor?survivor.freed:false,kills:game.kills}; },
-  zlist:function(){ return Z.map(function(z,i){ return {i:i,kind:z.kind,hp:Math.round(z.hp),dead:!!z.dead,
-      x:Math.round(z.pos.x*10)/10,z:Math.round(z.pos.z*10)/10}; }); },
   tp:function(x,z){ P.pos.x=x; P.pos.z=z; },
   yaw:function(y){ cam.yaw=y; },
   pitch:function(p){ cam.pitch=p; },
