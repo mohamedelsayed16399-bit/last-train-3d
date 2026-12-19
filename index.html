@@ -1054,7 +1054,24 @@ function buildStation(){
   var boothTex=TEX.wood();
   var booth=box(3.0,2.7,2.2,-5.6,1.35,16,new T.MeshLambertMaterial({color:0xb0b0b0,map:boothTex,bumpMap:boothTex,bumpScale:0.5}),{col:true});
   // ٦ أكشاك على الحيطة الغربية — الهندسة ثابتة، والفتح بيتغيّر كل دور
-  window.__KIOSKS=[{x:-5.6,z:16,lamp:null}];
+  // الشكل هو الإشارة الأساسية: مفتوح = فتحة ضلمة جوه، مقفول = شبّاك مقفول بقضيب.
+  // اللمبة لون زيادة بس، مش الإشارة الوحيدة.
+  window.__KIOSKS=[];
+  function kioskFace(z,fx,yc,hh){
+    var op=new T.Mesh(new T.BoxGeometry(0.05,hh,hh*1.0),new T.MeshBasicMaterial({color:0x030306})); // جوّه الكشك المفتوح: أسود ثابت مش بيتأثر بالإضاءة
+    op.position.set(fx-0.02,yc,z); world.add(op);
+    // الشبّاك المقفول: ستارة معدن (بخامة الكشك) + ٣ قوايم — تبان في الرمادي كشكل مش كلون
+    var shut=[];
+    var sh=new T.Mesh(new T.BoxGeometry(0.06,hh*1.04,hh*1.08),new T.MeshLambertMaterial({color:0xb3aea4,map:boothTex,bumpMap:boothTex,bumpScale:0.3}));
+    sh.position.set(fx-0.01,yc,z); world.add(sh); shut.push(sh);
+    for(var _ri=0;_ri<3;_ri++){
+      var rib=new T.Mesh(new T.BoxGeometry(0.10,0.09,hh*1.10),new T.MeshLambertMaterial({color:0x1a1a1f}));
+      rib.position.set(fx+0.03,yc+(0.34-_ri*0.34)*hh,z); world.add(rib); shut.push(rib);
+    }
+    var lp=new T.Mesh(new T.CircleGeometry(0.08,12),new T.MeshBasicMaterial({color:0xd12a2a}));
+    lp.position.set(fx+0.05,yc+hh*0.62,z); lp.rotation.y=Math.PI/2; world.add(lp);
+    return {x:-5.6,z:z,lamp:lp,op:op,shut:shut};
+  }
   (function(){ var _r=Math.random; Math.random=function(){return 0.5;};
     try{
       var KZ=[22,10,4,-2,-8];
@@ -1062,10 +1079,10 @@ function buildStation(){
         var kz=KZ[_k];
         box(2.4,2.2,1.8,-5.6,1.1,kz,new T.MeshLambertMaterial({color:0xa8a49c,map:boothTex,bumpMap:boothTex,bumpScale:0.4}),{col:true});
         box(2.5,0.12,1.9,-5.6,2.16,kz,MAT.dark);
-        var lp=new T.Mesh(new T.CircleGeometry(0.08,12),new T.MeshBasicMaterial({color:0xd12a2a}));
-        lp.position.set(-4.34,1.85,kz); lp.rotation.y=Math.PI/2; world.add(lp);
-        window.__KIOSKS.push({x:-5.6,z:kz,lamp:lp});
+        window.__KIOSKS.push(kioskFace(kz,-4.38,1.05,1.35));
       }
+      // الكشك الكبير (كشك التذاكر الأصلي) بنفس الإشارة
+      window.__KIOSKS.unshift(kioskFace(16,-4.08,1.30,1.70));
     } finally { Math.random=_r; } })();
   (function(){ var _r=Math.random; Math.random=function(){return 0.5;};
     try{ box(3.16,0.22,2.34,-5.6,0.11,16,MAT.dark);
@@ -3120,7 +3137,12 @@ function setupLevel1(){
   var KS=(window.__KIOSKS||[]).slice();
   for(var qi=KS.length-1;qi>0;qi--){ var qj=Math.floor(Math.random()*(qi+1)); var qt=KS[qi]; KS[qi]=KS[qj]; KS[qj]=qt; }
   var kopen=KS.slice(0,3);
-  (window.__KIOSKS||[]).forEach(function(k){ if(k.lamp) k.lamp.material.color.setHex(kopen.indexOf(k)>=0?0x27d17a:0xd12a2a); });
+  (window.__KIOSKS||[]).forEach(function(k){
+    var isOpen=kopen.indexOf(k)>=0;
+    if(k.op) k.op.visible=isOpen;
+    if(k.shut) k.shut.forEach(function(m){ m.visible=!isOpen; });
+    if(k.lamp) k.lamp.material.color.setHex(isOpen?0x27d17a:0xd12a2a);
+  });
   var kspotK=kopen[Math.floor(Math.random()*kopen.length)];
   var kspot=[kspotK.x+2.15,1.25,kspotK.z];
   window.__KEYSPOT=kspot.slice();
@@ -3144,7 +3166,7 @@ function setupLevel1(){
     });
   });
   var _oz=0; kopen.forEach(function(k){ _oz+=k.z; }); _oz/=Math.max(1,kopen.length);
-  setObjective('هات مفتاح البوابة من كشك التذاكر',new T.Vector3(-4.05,0,_oz));
+  setObjective('المفتاح جوه واحد من الأكشاك المفتوحة',new T.Vector3(-4.05,0,_oz));
 }
 function setupLevel2(){
   // ٦ أماكن مرشحة، وكل دور بيختار ٣ منهم بترتيب مختلف — نفس اللوحات ونفس الميكانيكا، طريق مختلف
@@ -4150,7 +4172,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v174-2026-12-19';window.FINGERPRINT='3d091560';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v175-2026-12-19';window.FINGERPRINT='3d7cfd45';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   zset:function(i,state,x,zz,yaw){ var o=Z[i]; if(!o)return null; if(state)o.state=state; if(typeof x==='number')o.pos.x=x; if(typeof zz==='number')o.pos.z=zz; if(typeof yaw==='number')o.h.g.rotation.y=yaw; return o.state; },
