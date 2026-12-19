@@ -1010,6 +1010,13 @@ function buildStation(){
     if(i===0){ // لوحة جدارية على الجدار البعيد
       var mu=new T.Mesh(new T.PlaneGeometry(7,3.5),new T.MeshLambertMaterial({map:TEX.mural()}));
       mu.position.set(0,3.1,-30.7); world.add(mu);
+      var ex=new T.Mesh(new T.PlaneGeometry(1.6,0.5),new T.MeshBasicMaterial({map:TEX.sign('مخرج','اتجاه الشارع'),transparent:true}));
+      ex.position.set(0,2.9,-30.55); world.add(ex);
+      var exL=new T.PointLight(0x4dff9a,1.6,10,2); exL.position.set(0,2.9,-30.0); scene.add(exL);
+      box(4.2,2.2,0.14,4.6,1.1,-30.55,new T.MeshLambertMaterial({color:0x6f757d,map:TEX.metal()}));
+      box(4.3,0.10,0.18,4.6,2.24,-30.5,MAT.dark);
+      var po=new T.Mesh(new T.PlaneGeometry(1.6,2.2),new T.MeshLambertMaterial({map:TEX.poster(2)}));
+      po.position.set(-4.6,1.5,-30.56); world.add(po);
     }
   });
   // عمدان
@@ -1053,12 +1060,13 @@ function buildStation(){
     });
     var floorTex=cv(256,256,function(g,w,h){
       g.fillStyle='#b7bac0'; g.fillRect(0,0,w,h);
-      g.strokeStyle='#8b8f96'; g.lineWidth=3;
+      g.strokeStyle='#5f636a'; g.lineWidth=6;
       for(var y=0;y<=h;y+=64){ g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.stroke(); }
       for(var x=0;x<=w;x+=64){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke(); }
-      g.fillStyle='rgba(30,30,34,.10)'; for(var i=0;i<26;i++){ g.fillRect((i*61)%w,(i*97)%h,18,10); }
+      for(var i=0;i<26;i++){ g.fillStyle='rgba(38,36,32,'+(0.06+((i%5)*0.03))+')';
+        g.beginPath(); g.ellipse((i*61)%w,(i*97)%h,16+(i%7)*4,10+(i%5)*3,(i%6)*0.6,0,6.3); g.fill(); }
     });
-    floorTex.wrapS=floorTex.wrapT=T.RepeatWrapping; floorTex.repeat.set(6,24);
+    floorTex.wrapS=floorTex.wrapT=T.RepeatWrapping; floorTex.repeat.set(10,40);
     var fl=new T.Mesh(new T.PlaneGeometry(15,62),new T.MeshLambertMaterial({map:floorTex}));
     fl.rotation.x=-Math.PI/2; fl.position.y=0.006; world.add(fl);
     var tacTex=cv(64,64,function(g,w,h){
@@ -1076,6 +1084,13 @@ function buildStation(){
       g.fillStyle='#f4c542'; g.font='bold 34px system-ui,sans-serif'; g.textAlign='center';
       g.fillText('اشرب مياه نقية', w/2, h*0.5);
       g.strokeStyle='rgba(255,255,255,.25)'; g.lineWidth=6; g.strokeRect(6,6,w-12,h-12);
+    });
+    [-28,-18,-8,2,12,22].forEach(function(z){
+      [-4.9,4.9].forEach(function(cx){
+        var face=cx<0?1:-1;
+        var po=new T.Mesh(new T.PlaneGeometry(1.0,1.4),new T.MeshBasicMaterial({map:adTex}));
+        po.position.set(cx+face*0.31,2.15,z); po.rotation.y=face<0?-Math.PI/2:Math.PI/2; world.add(po);
+      });
     });
     [-20,-8,4,16].forEach(function(z,i){
       var side=(i%2)?1:-1, x=side*8.98;
@@ -1230,10 +1245,11 @@ function buildStation(){
     world.add(p);
   }
   // لوحات معلقة
-  [[22,'الرصيف ٢','محطة النصر'],[8,'مخرج','اتجاه القطر'],[ -8,'ممنوع الوقوف','على حافة الرصيف'],[-22,'مخرج طوارئ','في حالة الخطر']].forEach(function(s){
+  [[10,'الرصيف ٢','محطة النصر'],[-2,'مخرج','اتجاه القطر'],[ -14,'ممنوع الوقوف','على حافة الرصيف'],[-26,'مخرج طوارئ','في حالة الخطر']].forEach(function(s){
     var m=new T.Mesh(new T.PlaneGeometry(3.4,0.85),new T.MeshBasicMaterial({map:TEX.sign(s[1],s[2]),side:T.DoubleSide}));
-    m.position.set(0,4.15,s[0]); world.add(m);
-    box(0.06,0.9,0.06,-1.6,4.75,s[0],MAT.dark); box(0.06,0.9,0.06,1.6,4.75,s[0],MAT.dark);
+    m.position.set(0,1.98,s[0]); world.add(m);
+    box(0.05,3.35,0.05,-1.6,3.7,s[0],MAT.dark); box(0.05,3.35,0.05,1.6,3.7,s[0],MAT.dark);
+    box(3.4,0.06,0.10,0,1.55,s[0],MAT.dark);
   });
   // نيون السقف + إضاءة
   var glowMat=new T.SpriteMaterial({map:TEX.glow(),color:0xa9c8ff,transparent:true,
@@ -4254,7 +4270,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v179-2026-12-19';window.FINGERPRINT='f1172079';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v180-2026-12-19';window.FINGERPRINT='ae34f35e';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   zset:function(i,state,x,zz,yaw){ var o=Z[i]; if(!o)return null; if(state)o.state=state; if(typeof x==='number')o.pos.x=x; if(typeof zz==='number')o.pos.z=zz; if(typeof yaw==='number')o.h.g.rotation.y=yaw; return o.state; },
