@@ -1520,22 +1520,30 @@ function updateAmmoHUD(){
   qs('#ammoTxt').textContent=(W.reloading?'…':W.ammo[W.cur])+' / '+magSize(W.cur);
 }
 function updateHpHUD(){
-  var _hf=document.getElementById('hpFill');
-  if(_hf){
-    _hf.classList.toggle('low',P.hp<P.maxHp*0.35);
-    _hf.classList.toggle('hit',game.hurtFlash>0.05);
-  }
   var p=clamp(P.hp/P.maxHp,0,1)*100;
   var f=qs('#hpFill'); f.style.width=p+'%';
-  f.className=p<30?'low':(p<60?'mid':'');
+  // كلاس واحد بيتحسب مرة واحدة — قبل كده كان toggle وبعده className= بيمسحه فالعلم كان ميت
+  var cls=p<30?'low':(p<60?'mid':'');
+  if(game.hurtFlash>0.05) cls=(cls?cls+' ':'')+'hit';
+  if(f.className!==cls) f.className=cls;
   qs('#hpNum').textContent=Math.ceil(P.hp);
 }
 function hitmark(head){ var h=qs('#hitmark'); if(head)h.style.filter='drop-shadow(0 0 6px #ff4a2c)'; else h.style.filter=''; h.classList.remove('on'); void h.offsetWidth; h.classList.add('on'); }
 function hurtFlash(amount){
   game.hurtFlash=Math.min(1,(game.hurtFlash||0)+amount);
-  qs('#vig').classList.add('on');
+  // الفلاش بيقوّى ويطول مع حجم الضربة، وبيدخل فورًا (قبل كده كان fade .25s والفلاش كله 260ms فمكانش بيوصل لظهور كامل)
+  var v=qs('#vig');
+  v.style.transition='opacity .06s';
+  v.style.opacity=String(Math.min(1,0.45+0.55*game.hurtFlash));
+  v.classList.add('on');
+  var hf=qs('#hpFill'); if(hf)hf.classList.add('hit');
   clearTimeout(hurtFlash._t);
-  hurtFlash._t=setTimeout(function(){qs('#vig').classList.remove('on')},260);
+  var ms=200+Math.round(420*game.hurtFlash);
+  hurtFlash._t=setTimeout(function(){
+    game.hurtFlash=0;
+    var v2=qs('#vig'); v2.style.transition='opacity .25s'; v2.style.opacity=''; v2.classList.remove('on');
+    var h2=qs('#hpFill'); if(h2)h2.className=h2.className.replace(/\s*hit/g,'');
+  },ms);
 }
 
 /* ==================================================================
@@ -3195,7 +3203,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v51-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v52-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
