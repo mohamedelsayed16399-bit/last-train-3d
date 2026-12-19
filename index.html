@@ -724,12 +724,23 @@ TEX.wall=function(){return mkTexD(256,256,function(x,w,h,R){
     x.beginPath(); x.ellipse(R(0,w),R(0,h),R(5,30),R(4,22),R(0,3),0,6.3); x.fill(); }
   x.globalAlpha=1;
 },4,2)};
-TEX.ceil=function(){return mkTex(128,128,function(x,w,h){
-  x.fillStyle='#25272c';x.fillRect(0,0,w,h);
-  x.strokeStyle='#171a1e';x.lineWidth=6;
-  x.beginPath();x.moveTo(0,0);x.lineTo(w,0);x.stroke();
-  grime(x,w,h,10,0.2);
-},4,16)};
+TEX.ceil=function(){return mkTexD(256,256,function(x,w,h,R){
+  x.fillStyle='#3a3d42'; x.fillRect(0,0,w,h);
+  var s2=64;
+  for(var i=0;i<w/s2;i++)for(var j=0;j<h/s2;j++){
+    var g=R(-8,8);
+    if(R(0,1)<0.07){ x.fillStyle='#14161a'; x.fillRect(i*s2+2,j*s2+2,s2-4,s2-4); continue; } // بلاطة ناقصة
+    x.fillStyle='rgb('+Math.round(96+g)+','+Math.round(99+g)+','+Math.round(104+g)+')';
+    x.fillRect(i*s2+2,j*s2+2,s2-4,s2-4);
+  }
+  x.strokeStyle='rgba(18,20,24,.85)'; x.lineWidth=3;
+  for(var k=0;k<=w/s2;k++){ x.beginPath();x.moveTo(k*s2,0);x.lineTo(k*s2,h);x.stroke();
+    x.beginPath();x.moveTo(0,k*s2);x.lineTo(w,k*s2);x.stroke(); }
+  // بقع مية وصدأ
+  for(var b2=0;b2<16;b2++){ x.globalAlpha=R(0.05,0.22); x.fillStyle=(b2%3?'#241a10':'#000');
+    x.beginPath(); x.ellipse(R(0,w),R(0,h),R(8,34),R(6,26),R(0,3),0,6.3); x.fill(); }
+  x.globalAlpha=1;
+},2,7)};
 TEX.concrete=function(){return mkTex(128,128,function(x,w,h){
   x.fillStyle='#3a3d44';x.fillRect(0,0,w,h); grime(x,w,h,40,0.22);
 },1,1)};
@@ -899,6 +910,7 @@ function buildStation(){
   MAT.wall=HD?new T.MeshStandardMaterial({map:WM.map,bumpMap:WM.bump,bumpScale:1.2,roughness:0.78,metalness:0.03,envMapIntensity:0.08})
              :new T.MeshPhongMaterial({map:WM.map,bumpMap:WM.bump,bumpScale:1.2,specularMap:WM.spec,specular:0x222226,shininess:14});
   MAT.ceil=new T.MeshLambertMaterial({map:TEX.ceil()});
+  MAT.tubeDead=new T.MeshBasicMaterial({color:0x232830});
 
   // أرضية الرصيف
   var floor=new T.Mesh(new T.PlaneGeometry(15,62),MAT.floor);
@@ -989,7 +1001,12 @@ function buildStation(){
     blending:T.AdditiveBlending,depthWrite:false,opacity:0.8});
   var tubeGeo=new T.BoxGeometry(2.6,0.09,0.16);
   for(var tz=-26;tz<=26;tz+=8){
-    var tube=new T.Mesh(tubeGeo,MAT.tube); tube.position.set(0,ST.H-0.25,tz); world.add(tube);
+    var deadT=(Math.round((tz+26)/8)%3===1);
+    var tube=new T.Mesh(tubeGeo,deadT?MAT.tubeDead:MAT.tube); tube.position.set(0,ST.H-0.25,tz); world.add(tube);
+    // جسم الوحدة: صندوق معدني حوالين التبويب + قضيبين تعليق
+    box(3.0,0.14,0.34,0,ST.H-0.12,tz,MAT.dark);
+    box(0.06,0.30,0.06,-1.2,ST.H-0.02,tz,MAT.dark);
+    box(0.06,0.30,0.06, 1.2,ST.H-0.02,tz,MAT.dark);
     var gs=new T.Sprite(glowMat); gs.position.set(0,ST.H-0.32,tz); gs.scale.set(3.6,1.5,1); world.add(gs);
     if(tz>-26){
       var dead=(Math.round((tz+26)/8)%3===1);
@@ -3827,7 +3844,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v139-2026-12-19';window.FINGERPRINT='9ea03171';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v140-2026-12-19';window.FINGERPRINT='9cf0e411';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
