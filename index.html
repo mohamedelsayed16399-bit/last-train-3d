@@ -1051,6 +1051,7 @@ var strapR=strapL.clone(); strapR.position.x=0.14; strapR.rotation.z=-0.15; play
 /* ---------- موديل السلاح ---------- */
 var gun=new T.Group();
 var ARM_POSE=[0.8,0.0,0.0];   // اتقاس: muzzle dot 0.323 (كان 0.246) وside 0.058 (كان 0.369) — الفوهة قدام الكتف ومش جوه الجسم
+var meleeSwingT=0;
 var armRBone=null, foreRBone=null;   // رفع الذراع (كتف/كوع) — تصحيح فوق الأنيميشن، مش IK كامل
 var gunMount=(function(){ var _r=Math.random; Math.random=function(){return 0.5;}; try{ return new T.Group(); } finally { Math.random=_r; } })();   // مقبض الإيد — والـUUID بتاعه مقفول عشان ما يحركش تيار اللعب
 var gunMetal=new T.MeshLambertMaterial({color:0x4a5158});
@@ -1750,6 +1751,12 @@ function updatePlayer(dt){
   if(playerH.acts){ playerH.mixer.update(dt); playAct(playerH, moving?'Run':'Idle', 0.18); }
   else animRig(playerH,P.phase,moving?0.9:0.05,{aim:P.aiming});
   if(armRBone){ armRBone.rotation.x+=ARM_POSE[0]; armRBone.rotation.z+=ARM_POSE[1]; }
+  if(meleeSwingT>0){
+    meleeSwingT-=dt;
+    var swp=Math.sin(Math.min(1,Math.max(0,1-meleeSwingT/0.26))*Math.PI);
+    if(armRBone){ armRBone.rotation.x-=1.75*swp; armRBone.rotation.z+=0.55*swp; }
+    if(foreRBone){ foreRBone.rotation.x-=0.9*swp; }
+  }
   if(foreRBone){ foreRBone.rotation.x+=ARM_POSE[2]; }
   gun.visible=true;
   if(P.recoil>0)P.recoil=Math.max(0,P.recoil-dt*4);
@@ -1837,6 +1844,7 @@ function tryFire(){
 function tryMelee(){
   if(P.dead||game.time<meleeNext)return;
   meleeNext=game.time+0.65;
+  meleeSwingT=0.26;   // لعبكة الضربة باليد على موديل اللاعب
   A.hit(); game.shake=0.4;
   var fx=-Math.sin(P.yaw), fz=-Math.cos(P.yaw);
   var hitAny=false;
@@ -3241,7 +3249,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v58-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v59-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
@@ -3308,6 +3316,7 @@ window.__LT={
   steps:function(){ return window.__STEP_N||0; },
   groangeo:function(){ return window.__GROAN_GEO||null; },
   groanpan:function(){ return window.__GROAN_PAN===undefined?null:window.__GROAN_PAN; },
+  swing:function(){ return {t:Math.round(meleeSwingT*1000)/1000, armX:armRBone?Math.round(armRBone.rotation.x*1000)/1000:null, foreX:foreRBone?Math.round(foreRBone.rotation.x*1000)/1000:null}; },
   hurtpan:function(){ return window.__HURT_PAN===undefined?null:window.__HURT_PAN; },
   hitAt:function(sx,sz){ window.__HURT_PAN='unset'; hitPlayer(1,sx,sz); return window.__HURT_PAN; },
   zeyes:function(i,v){ if(Z[i]&&Z[i].eyes){ Z[i].eyesOff=!v; return true; } return false; },
