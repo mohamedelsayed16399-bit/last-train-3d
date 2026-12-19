@@ -1195,6 +1195,10 @@ function updateEyes(z){
   e.l.position.set(e.v.x-0.055,e.v.y+0.02,e.v.z+0.075);
   e.r.position.set(e.v.x+0.055,e.v.y+0.02,e.v.z+0.075);
   e.l.visible=e.r.visible=(!z.dead&&!z.eyesOff);
+  // العين بتكبر مع المسافة عشان تفضل نقطة حمرا باينة في الضلمة (مش بتلمس أي RNG)
+  var dc=Math.hypot(e.v.x+z.h.g.position.x-camera.position.x, e.v.z+z.h.g.position.z-camera.position.z);
+  var es=Math.min(1.8,Math.max(1,dc/14));
+  e.l.scale.setScalar(es); e.r.scale.setScalar(es);
 }
 
 function loadModels(cb){
@@ -3191,7 +3195,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v50-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v51-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
