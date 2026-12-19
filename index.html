@@ -72,13 +72,16 @@ h3{font-size:16px;font-weight:700;color:#cfd6e6}
 #ammoTxt{white-space:nowrap}
 /* شاشات ضيقة (٣٦٠): من غير لف ولا تراكب — الكلمات تتشال والرقم والعمود يفضلوا */
 @media (max-width:400px){
-  #topbar{gap:6px;left:8px;right:8px}
-  #hpWrap{min-width:64px;flex:1 1 auto}
+  #topbar{gap:6px;left:10px;right:10px}
+  #hpWrap{min-width:0;flex:1 1 52px;padding:6px 8px;overflow:hidden}
   #hpTxt>span:first-child{display:none}
+  #hpTxt{font-size:11px}
+  #hpNum{font-size:12px}
+  #hpBar{margin-top:4px}
   #weaponName{display:none}
-  #ammoBox{min-width:52px;padding:7px 6px}
-  #moneyBox{padding:7px 6px;overflow:hidden}
-  #btnUp{min-width:50px;padding:0 5px;font-size:14px}
+  #ammoBox{min-width:48px;padding:6px 6px;overflow:hidden}
+  #moneyBox{padding:6px 6px;overflow:hidden}
+  #btnUp{min-width:50px;padding:0 4px;font-size:13px}
   #ammoTxt{font-size:13px}
   #moneyTxt{font-size:13px}
   #btnPause{width:34px;height:38px;flex:0 0 auto}
@@ -88,10 +91,12 @@ h3{font-size:16px;font-weight:700;color:#cfd6e6}
 #ammoTxt.low{color:#ffc45e;text-shadow:0 0 7px rgba(255,180,60,.55)}
 #ammoTxt.empty{color:#ff6b5c;text-shadow:0 0 9px rgba(255,70,50,.95),0 0 3px rgba(255,120,100,.9)}
 #ammoBox.empty{border-color:rgba(255,90,70,.95);background:rgba(60,10,8,.72);box-shadow:0 0 12px rgba(255,70,50,.6)}
-#moneyBox{font-size:14px;font-weight:900;color:#8a7434;white-space:nowrap;display:flex;align-items:center;gap:5px}
+#moneyBox{font-size:14px;font-weight:900;color:#8a7434;white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.05}
+.hlbl{font-size:9px;font-weight:700;letter-spacing:.2px;opacity:.85;line-height:1}
+.hrow{display:flex;align-items:center;gap:4px}
 #btnPause{pointer-events:auto;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;
   background:rgba(8,10,15,.66);border:1px solid rgba(255,255,255,.12);color:#e9edf5}
-#btnUp{pointer-events:auto;height:40px;min-width:68px;padding:0 9px;display:none;align-items:center;justify-content:center;gap:5px;border-radius:12px;white-space:nowrap;
+#btnUp{pointer-events:auto;height:40px;min-width:68px;padding:0 9px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:12px;white-space:nowrap;line-height:1.05;
   background:rgba(8,10,15,.66);border:1px solid rgba(242,193,78,.55);color:#f2c14e;font:inherit;font-size:15px;font-weight:700}
 #btnUp.off{border-color:rgba(255,255,255,.12);color:#7d8494}
 #btnUp svg{flex:0 0 auto}
@@ -214,9 +219,9 @@ h3{font-size:16px;font-weight:700;color:#cfd6e6}
       <div id="hpTxt"><span>الصحة</span><span id="hpNum">100</span></div>
       <div id="hpBar"><div id="hpFill"></div></div>
     </div>
-    <div class="hbox" id="moneyBox"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f2c14e" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h5M9.5 14.5h5"/></svg><span id="moneyTxt">0</span></div>
+    <div class="hbox" id="moneyBox"><span class="hlbl">فلوس</span><span class="hrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f2c14e" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h5M9.5 14.5h5"/></svg><span id="moneyTxt">0</span></span></div>
     <div class="hbox" id="ammoBox"><span id="weaponName">مسدس</span><span id="ammoTxt">12 / 12</span></div>
-    <button id="btnUp" aria-label="ترقية الضرر"><svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M14 3l7 7-9 4-2-2z" fill="currentColor" stroke="none"/><path d="M4 20l7-7"/></svg><span id="upTxt">120</span></button>
+    <button id="btnUp" aria-label="ترقية الضرر"><span class="hlbl">ترقية</span><span class="hrow"><svg width="12" height="12" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M14 3l7 7-9 4-2-2z" fill="currentColor" stroke="none"/><path d="M4 20l7-7"/></svg><span id="upTxt">120</span></span></button>
     <button id="btnPause" aria-label="إيقاف"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
   </div>
   <div id="objWrap"><span id="objTxt">—</span>
@@ -1059,6 +1064,21 @@ function buildStation(){
   var bs=new T.Mesh(new T.PlaneGeometry(2.0,0.42),new T.MeshBasicMaterial({map:TEX.sign('التذاكر','شباك واحد بس'),transparent:true}));
   bs.position.set(-4.05,2.62,16); bs.rotation.y=Math.PI/2; world.add(bs);
   box(3.2,0.16,2.4,-5.6,2.78,16,MAT.dark);
+  // شيشة معدنية نصف مسدودة على يمين الشباك + ورقة ملزوقة — الكشك يبان كشك مقفول مش صندوق
+  (function(){
+    var _r=Math.random; Math.random=function(){return 0.5;};
+    try{
+      for(var sy=0;sy<7;sy++){
+        var sl=new T.Mesh(new T.BoxGeometry(0.07,0.12,0.80),MAT.metal);
+        sl.position.set(-4.02,1.40+sy*0.135,16.40); world.add(sl);
+      }
+      box(0.12,0.18,0.90,-4.00,2.34,16.40,MAT.dark);
+      var nt=new T.Mesh(new T.PlaneGeometry(0.40,0.52),MAT.paper);
+      nt.position.set(-4.02,0.82,15.45); nt.rotation.y=Math.PI/2; world.add(nt);
+      var nt2=new T.Mesh(new T.PlaneGeometry(0.30,0.40),MAT.paper);
+      nt2.position.set(-4.02,1.02,14.95); nt2.rotation.y=Math.PI/2; nt2.rotation.z=0.12; world.add(nt2);
+    } finally { Math.random=_r; }
+  })();
   // كراتين جانب الكشك — مفتوحة، شريط لاصق، وحروف مكسورة (مش مكعبات نضيفة)
   (function(){
     var _r=Math.random; Math.random=function(){return 0.5;};
@@ -3960,7 +3980,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v147-2026-12-19';window.FINGERPRINT='b2d4141c';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v148-2026-12-19';window.FINGERPRINT='fbcd6eb3';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
