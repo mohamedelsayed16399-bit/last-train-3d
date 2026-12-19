@@ -59,7 +59,7 @@ h3{font-size:16px;font-weight:700;color:#cfd6e6}
 #hud{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0}
 #hud.on{opacity:1}
 #topbar{position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:8px;align-items:flex-start}
-.hbox{background:rgba(8,10,15,.66);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:7px 10px;backdrop-filter:blur(6px)}
+.hbox{background:rgba(8,10,15,.82);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:7px 10px}
 #hpWrap{flex:1;max-width:190px}
 #hpBar{height:9px;border-radius:6px;background:rgba(255,255,255,.13);overflow:hidden;margin-top:5px}
 #hpFill{height:100%;width:100%;border-radius:6px;background:linear-gradient(90deg,#2b6b46,#3f7a4c);transition:width .18s,background .3s}
@@ -3883,6 +3883,7 @@ function updateHUD(dt){
   if(W.reloading&&Math.random()<0.25)updateAmmoHUD();
 }
 var perf={acc:0,frames:0,fps:60,cool:0,ms:0,msMax:0,n:0};
+var PROF={frames:0,sim:0,hud:0,fx:0,mini:0};
 var DBG=/[?&]debug=1/.test(location.search);
 var miniT=0, miniCv=null, miniCtx=null;
 function drawMini(){
@@ -3978,9 +3979,12 @@ function loop(t){
   var dt=lastT?Math.min(0.05,now-lastT):0.016;
   lastT=now;
   if(window.__LT_TS!==undefined)dt*=window.__LT_TS;
+  var _p0=window.__LT_PROF?performance.now():0; var _OFF=window.__LT_OFF||{};
+  if(_p0)PROF.frames++;
   game.time+=dt;
   if(game.state==='playing'){
     game.levelTime+=dt; game.runTime+=dt; if(game.level!==3)game.escT=(game.escT||0)+dt;
+    if(!_OFF.sim){
     updatePlayer(dt);
     updateZombies(dt);
     updateCoins(dt);
@@ -3990,13 +3994,16 @@ function loop(t){
     updateSurvivor(dt);
     updateGate(dt);
     updateObjectives(dt);
+    }
     if(input.fire)tryFire();
     if(input.meleeQ){input.meleeQ=false;tryMelee();}
     if(input.reloadQ){input.reloadQ=false;startReload();}
     if(input.medQ){input.medQ=false;useMed();}
     if(input.swapQ){input.swapQ=false;switchWeapon(1);}
     if(W.reloading&&game.time>=W.reloadEnd){finishReload();}
-    updateHUD(dt);
+    var _p1=window.__LT_PROF?performance.now():0;
+    if(!_OFF.hud)updateHUD(dt);
+    if(_p1){ PROF.sim+=_p1-_p0; PROF.hud+=performance.now()-_p1; }
   }else{
     if(game.state==='menu'){
       cam.yaw+=dt*0.045;
@@ -4005,14 +4012,15 @@ function loop(t){
     updateGate(dt);
     updateCoins(dt);
   }
-  updateParticles(dt);
-  updateTracers(dt);
-  updateShells(dt);
-  updateFlicker(dt);
+  var _p2=window.__LT_PROF?performance.now():0;
+  if(!_OFF.fx){ updateParticles(dt); updateTracers(dt); updateShells(dt); updateFlicker(dt); }
   updateCamera(dt);
+  if(_p2){ PROF.fx+=performance.now()-_p2; }
   if(HDS.sun){ HDS.sun.position.set(P.pos.x+5,11,P.pos.z+4); HDS.sun.target.position.set(P.pos.x,0,P.pos.z); HDS.sun.target.updateMatrixWorld(); }
   if(!window.__LT_NORENDER)renderer.render(scene,camera);
-  miniT+=realDt; if(miniT>0.22){ miniT=0; drawMini(); }
+  var _p3=window.__LT_PROF?performance.now():0;
+  miniT+=realDt; if(miniT>0.22){ miniT=0; if(!_OFF.mini)drawMini(); }
+  if(_p3){ PROF.mini+=performance.now()-_p3; }
   measurePerf(realDt);
 }
 
@@ -4094,7 +4102,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v156-2026-12-19';window.FINGERPRINT='7ea928aa';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v158-2026-12-19';window.FINGERPRINT='64c01bb7';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   zset:function(i,state,x,zz,yaw){ var o=Z[i]; if(!o)return null; if(state)o.state=state; if(typeof x==='number')o.pos.x=x; if(typeof zz==='number')o.pos.z=zz; if(typeof yaw==='number')o.h.g.rotation.y=yaw; return o.state; },
@@ -4272,6 +4280,13 @@ window.__LT={
   money:function(v){ game.money=v; updateMoneyHUD(); },
   sethp:function(v){ P.hp=v; updateHpHUD(); },
   quality:function(n){ QUALITY.level=n; applyQuality(); },
+  prof:function(reset){ var o={frames:PROF.frames,sim:PROF.sim,hud:PROF.hud,fx:PROF.fx,mini:PROF.mini};
+    if(o.frames){ var f=o.frames; o.perFrame={sim:+(o.sim/f).toFixed(2),hud:+(o.hud/f).toFixed(2),fx:+(o.fx/f).toFixed(2),mini:+(o.mini/f).toFixed(2)}; }
+    if(reset){PROF.frames=0;PROF.sim=0;PROF.hud=0;PROF.fx=0;PROF.mini=0;}
+    return o; },
+  profOn:function(v){ window.__LT_PROF=(v!==false); return !!window.__LT_PROF; },
+  off:function(k,v){ var O=window.__LT_OFF||(window.__LT_OFF={}); O[k]=(v!==false); return O[k]; },
+  ammo:function(n){ if(typeof n==='number'){ W.ammo[W.cur]=n; try{updateAmmoHUD();}catch(e){} } return W.ammo[W.cur]; },
   // هارفنس بس: إطفاء/تشغيل حاجة واحدة لقياس تكلفتها. مش بيغيّر اللعب.
   cost:function(k,on){ on=(on!==false); var B=window.__LTCB||(window.__LTCB={});
     try{
