@@ -1555,12 +1555,13 @@ function setObjective(txt,target){
   game.objective=txt; game.target=target||null;
   qs('#objTxt').textContent=txt;
 }
-function updateMoneyHUD(){ qs('#moneyTxt').textContent=Math.round(game.money); }
+function updateMoneyHUD(){ qs('#moneyTxt').textContent=arNum(Math.round(game.money)); }
 function updateAmmoHUD(){
   var w=WEAPONS[W.cur];
   qs('#weaponName').textContent=w.name;
-  qs('#ammoTxt').textContent=(W.reloading?'…':W.ammo[W.cur])+' / '+magSize(W.cur);
+  qs('#ammoTxt').textContent=(W.reloading?'…':arNum(W.ammo[W.cur]))+' / '+arNum(magSize(W.cur));
 }
+function arNum(v){ return String(v).replace(/[0-9]/g,function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
 function updateHpHUD(){
   var p=clamp(P.hp/P.maxHp,0,1)*100;
   var f=qs('#hpFill'); f.style.width=p+'%';
@@ -1568,7 +1569,7 @@ function updateHpHUD(){
   var cls=p<30?'low':(p<60?'mid':'');
   if(game.hurtFlash>0.05) cls=(cls?cls+' ':'')+'hit';
   if(f.className!==cls) f.className=cls;
-  qs('#hpNum').textContent=Math.ceil(P.hp);
+  qs('#hpNum').textContent=arNum(Math.ceil(P.hp));
 }
 function hitmark(head){ var h=qs('#hitmark'); if(head)h.style.filter='drop-shadow(0 0 6px #ff4a2c)'; else h.style.filter=''; h.classList.remove('on'); void h.offsetWidth; h.classList.add('on'); }
 function hurtFlash(amount){
@@ -2942,7 +2943,7 @@ function playerDied(){
   A.musicStop(); A.hurt(); buzz(180);
   qs('#hud').classList.remove('on'); qs('#touch').classList.remove('on');
   qs('#overReason').textContent=game.level===3?'الوحش كان أقوى منك.':'الزومبي وصلوك في '+LEVELS[game.level-1].title+'.';
-  qs('#overStats').innerHTML='قتلت '+game.kills+' زومبي · جمعت '+Math.round(game.money)+' جنيه · الدور '+game.level;
+  qs('#overStats').innerHTML='قتلت '+arNum(game.kills)+' زومبي · جمعت '+arNum(Math.round(game.money))+' جنيه · الدور '+arNum(game.level);
   save.best=Math.max(save.best,game.level); save.money=game.money; persist();
   show('#overScreen');
 }
@@ -2981,24 +2982,24 @@ var UPG=[
 ];
 function priceOf(u){ return Math.round(u.base*(save.up[u.k]+1)*(1+save.up[u.k]*0.15)); }
 function renderShop(){
-  qs('#shopMoney').textContent=Math.round(game.money);
+  qs('#shopMoney').textContent=arNum(Math.round(game.money));
   var html='';
   UPG.forEach(function(u,i){
     var lvl=save.up[u.k], maxed=lvl>=u.max, price=priceOf(u);
     html+='<div class="upCard'+(maxed?' max':'')+'">'+
       '<div class="ic"><svg viewBox="0 0 24 24">'+u.icon+'</svg></div>'+
       '<div class="txt"><b>'+u.name+' · مستوى '+lvl+'</b><small>'+(maxed?'وصلت للآخر':u.desc)+'</small></div>'+
-      '<button data-buy="'+u.k+'"'+(maxed||game.money<price?' disabled':'')+'>'+(maxed?'تم':price+' ج')+'</button></div>';
+      '<button data-buy="'+u.k+'"'+(maxed||game.money<price?' disabled':'')+'>'+(maxed?'تم':arNum(price)+' ج')+'</button></div>';
   });
   if(!save.weapons.shotgun){
     html+='<div class="upCard"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 12h9M12 6h8v9h-8z"/></svg></div>'+
       '<div class="txt"><b>شوزن</b><small>٦ طلقات في المرة، قوي من قريب</small></div>'+
-      '<button data-weapon="shotgun"'+(game.money<380?' disabled':'')+'>380 ج</button></div>';
+      '<button data-weapon="shotgun"'+(game.money<380?' disabled':'')+'>'+arNum(380)+' ج</button></div>';
   }
   if(!save.weapons.smg){
     html+='<div class="upCard"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="10" width="12" height="4" rx="1"/><path d="M15 11h6M6 14v4"/></svg></div>'+
       '<div class="txt"><b>رشاش</b><small>٣٠ طلقة، ضرب متواصل</small></div>'+
-      '<button data-weapon="smg"'+(game.money<720?' disabled':'')+'>720 ج</button></div>';
+      '<button data-weapon="smg"'+(game.money<720?' disabled':'')+'>'+arNum(720)+' ج</button></div>';
   }
   qs('#shopList').innerHTML=html;
   qsa('#shopList [data-buy]').forEach(function(b){
@@ -3148,7 +3149,7 @@ function updateHUD(dt){
     var yawT=Math.atan2(-dx,-dz);
     var rel=yawT-cam.yaw;
     arrowEl.style.transform='rotate('+(-rel*57.2958)+'deg)';
-    arrowTxt.textContent=Math.round(d)+' م';
+    arrowTxt.textContent=arNum(Math.round(d))+' م';
   }else{
     arrowTxt.textContent='';
   }
@@ -3329,7 +3330,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v73-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v74-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
