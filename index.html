@@ -1043,18 +1043,20 @@ function buildStation(){
     function cv(w,h,draw){ var c=document.createElement('canvas'); c.width=w; c.height=h; var g=c.getContext('2d'); draw(g,w,h);
       var t=new T.CanvasTexture(c); t.anisotropy=4; return t; }
     var wallTex=cv(256,256,function(g,w,h){
-      g.fillStyle='#cfcabb'; g.fillRect(0,0,w,h);
-      g.strokeStyle='#a9a496'; g.lineWidth=2;
+      g.fillStyle='#e8e2d2'; g.fillRect(0,0,w,h);
+      g.strokeStyle='#8a8478'; g.lineWidth=3;
       for(var y=0;y<h;y+=16){ g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.stroke(); }
       for(var x=0;x<w;x+=32){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke(); }
-      g.fillStyle='#46566d'; g.fillRect(0,h*0.60,w,h*0.13);
-      g.fillStyle='#eef2f8'; g.font='bold 15px system-ui,sans-serif'; g.textAlign='center'; g.textBaseline='middle';
-      g.fillText('محطة النصر', w*0.5, h*0.665);
       g.fillStyle='rgba(40,36,30,.12)'; for(var i=0;i<40;i++){ g.fillRect((i*37)%w,(i*53)%h,10,6); }
     });
+    if(T.sRGBEncoding){ wallTex.encoding=T.sRGBEncoding; }
     wallTex.wrapS=wallTex.wrapT=T.RepeatWrapping; wallTex.repeat.set(8,1);
     var wallMat=new T.MeshLambertMaterial({map:wallTex});
-    var pw=new T.Mesh(new T.PlaneGeometry(62,ST.H),wallMat);
+    var pwTex=wallTex.clone(); pwTex.needsUpdate=true;
+    if(T.sRGBEncoding){ pwTex.encoding=T.sRGBEncoding; }
+    pwTex.wrapS=pwTex.wrapT=T.RepeatWrapping; pwTex.repeat.set(20,1);
+    var pwMat=new T.MeshLambertMaterial({map:pwTex,color:0xfff3e0,emissive:0x121212,side:T.DoubleSide});
+    var pw=new T.Mesh(new T.PlaneGeometry(62,ST.H),pwMat);
     pw.rotation.y=-Math.PI/2; pw.position.set(7.45,ST.H/2,0); world.add(pw);
     [-9.04,9.04].forEach(function(x){
       var wl=new T.Mesh(new T.PlaneGeometry(62,ST.H),wallMat);
@@ -1116,8 +1118,18 @@ function buildStation(){
       var pp=new T.Mesh(new T.PlaneGeometry(0.3,0.4),new T.MeshLambertMaterial({color:0xd8d4c8}));
       pp.rotation.x=-Math.PI/2; pp.rotation.z=0.6; pp.position.set(p[0],0.014,p[1]); world.add(pp);
     });
+    var duct=new T.MeshLambertMaterial({color:0x6a7078});
+    var ductD=new T.MeshLambertMaterial({color:0x3a4048});
+    [-3.4,0.6].forEach(function(x){
+      box(0.9,0.45,60,x,5.05,0,duct);
+      for(var dz=-28;dz<=28;dz+=4){ box(0.98,0.06,0.10,x,5.05,dz,ductD); }
+    });
+    [-1.6,2.6].forEach(function(x){
+      box(0.14,0.14,60,x,4.72,0,ductD);
+      for(var cz=-27;cz<=27;cz+=3){ box(0.16,0.30,0.05,x,4.55,cz,ductD); }
+    });
     [-24,-12,0,12,24].forEach(function(z){
-      var wl2=new T.PointLight(0xffe8c8,1.5,11,2); wl2.position.set(6.2,3.1,z); scene.add(wl2);
+      var wl2=new T.PointLight(0xffe8c8,3.2,12,2); wl2.position.set(6.2,3.1,z); scene.add(wl2);
       var fx=new T.Mesh(new T.BoxGeometry(0.5,0.1,0.18),new T.MeshBasicMaterial({color:0xffe8c8}));
       fx.position.set(7.3,3.35,z); world.add(fx);
     });
@@ -1255,6 +1267,7 @@ function buildStation(){
   [[10,'الرصيف ٢','محطة النصر'],[-2,'مخرج','اتجاه القطر'],[ -14,'ممنوع الوقوف','على حافة الرصيف'],[-26,'مخرج طوارئ','في حالة الخطر']].forEach(function(s){
     var m=new T.Mesh(new T.PlaneGeometry(3.4,0.85),new T.MeshBasicMaterial({map:TEX.sign(s[1],s[2]),side:T.DoubleSide}));
     m.position.set(0,1.98,s[0]); world.add(m);
+    if(s[1]==='الرصيف ٢'){ window.__BANDS=(window.__BANDS||[]); window.__BANDS.push(m); }
     box(0.05,3.35,0.05,-1.6,3.7,s[0],MAT.dark); box(0.05,3.35,0.05,1.6,3.7,s[0],MAT.dark);
     box(3.4,0.06,0.10,0,1.55,s[0],MAT.dark);
   });
@@ -4277,7 +4290,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v181-2026-12-19';window.FINGERPRINT='ba2100c7';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v182-2026-12-19';window.FINGERPRINT='8b6dfbd0';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   zset:function(i,state,x,zz,yaw){ var o=Z[i]; if(!o)return null; if(state)o.state=state; if(typeof x==='number')o.pos.x=x; if(typeof zz==='number')o.pos.z=zz; if(typeof yaw==='number')o.h.g.rotation.y=yaw; return o.state; },
@@ -4288,6 +4301,38 @@ window.__LT={
   ph:function(){ return (typeof playerH!=='undefined'&&playerH&&playerH.g)?playerH.g:null; },
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
   level:function(n){ startLevel(n); },
+  hideBy:function(w,h,px,tol){ var out=[]; scene.traverse(function(o){ if(!o.isMesh||!o.geometry||!o.geometry.parameters)return;
+      var q=o.geometry.parameters; if(Math.abs((q.width||0)-w)<0.8&&Math.abs((q.height||0)-h)<0.8&&Math.abs(o.position.x-px)<(tol||0.2)){
+        var m=o.material||{};
+        out.push({x:+o.position.x.toFixed(2), hasMap:!!m.map, img:(m.map&&m.map.image)?((m.map.image.width||0)+'x'+(m.map.image.height||0)):'none',
+          rep:m.map?[m.map.repeat.x,m.map.repeat.y]:null, color:m.color?m.color.getHexString():null, emis:m.emissive?m.emissive.getHexString():null});
+        o.visible=false; } }); return out; },
+
+  bandInfo:function(){ var o=window.__BANDS||[]; var out=[]; for(var i=0;i<o.length;i++){ var v=new T.Vector3(); o[i].getWorldPosition(v);
+      var q=o[i].geometry&&o[i].geometry.parameters?o[i].geometry.parameters:{};
+      out.push({x:+v.x.toFixed(2),y:+v.y.toFixed(2),z:+v.z.toFixed(2),w:q.width||1,h:q.height||1,vis:o[i].visible}); } return out; },
+  hideBands:function(){ var o=window.__BANDS||[]; for(var i=0;i<o.length;i++) o[i].visible=false; return o.length; },
+  rayTo:function(x,y,z){ var c=camera.position; var d=new T.Vector3(x-c.x,y-c.y,z-c.z); var dist=d.length(); d.normalize();
+      var targets=[]; scene.traverse(function(o){ if(o.isMesh&&o.visible)targets.push(o); });
+      var rc=new T.Raycaster(c.clone(),d,0.05,dist+2); var hits=rc.intersectObjects(targets,false); var out=[];
+      for(var i=0;i<hits.length&&i<5;i++){ var o=hits[i].object,m=o.material;
+        out.push({c:(m&&m.color)?m.color.getHexString():'-',t:m?m.type:'-',d:Math.round(hits[i].distance*100)/100,
+          px:Math.round(hits[i].point.x*100)/100,py:Math.round(hits[i].point.y*100)/100,pz:Math.round(hits[i].point.z*100)/100}); }
+      return {target:{x:x,y:y,z:z},dist:Math.round(dist*100)/100,cam:{x:Math.round(c.x*100)/100,y:Math.round(c.y*100)/100,z:Math.round(c.z*100)/100},hits:out}; },
+  bandRect:function(x,y,z,w,h){ w=w||4.2; h=h||1.2; var hw=w/2, hh=h/2; var v=new T.Vector3(); var pts=[[x-hw,y-hh,z],[x+hw,y-hh,z],[x-hw,y+hh,z],[x+hw,y+hh,z]];
+      var mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9;
+      for(var i=0;i<4;i++){ v.set(pts[i][0],pts[i][1],pts[i][2]).project(camera);
+        var sx=(v.x*0.5+0.5)*innerWidth, sy=(-v.y*0.5+0.5)*innerHeight;
+        if(sx<mnx)mnx=sx; if(sx>mxx)mxx=sx; if(sy<mny)mny=sy; if(sy>mxy)mxy=sy; }
+      return {x0:mnx,y0:mny,x1:mxx,y1:mxy,vw:innerWidth,vh:innerHeight}; },
+  hidePoints:function(){ var n=0; scene.traverse(function(o){ if(o.isPoints){ o.visible=false; n++; } }); return n; },
+  hideBoards:function(){ var n=0; scene.traverse(function(o){ if(o.isMesh&&o.geometry&&o.geometry.parameters&&Math.abs((o.geometry.parameters.width||0)-4.2)<0.01&&Math.abs((o.geometry.parameters.height||0)-0.72)<0.01){ o.visible=false; n++; } }); return n; },
+  wallBandOff:function(f0,f1){ var n=0; scene.traverse(function(o){ if(!o.isMesh||!o.material||!o.material.map||!o.material.map.image)return;
+      var im=o.material.map.image; if(!im.getContext||im.width!==256)return;
+      if(o.material.map.repeat&&o.material.map.repeat.x===20){ var g=im.getContext('2d');
+        var c=g.getImageData(3,Math.round(im.height*0.5),1,1).data;
+        g.fillStyle='rgb('+c[0]+','+c[1]+','+c[2]+')'; g.fillRect(0,im.height*f0,im.width,im.height*(f1-f0));
+        o.material.map.needsUpdate=true; n++; } }); return n; },
   stepSim:function(n,step){
     var dt=step||1/30, i;
     for(i=0;i<n;i++){
