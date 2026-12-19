@@ -68,7 +68,18 @@ h3{font-size:16px;font-weight:700;color:#cfd6e6}
 #hpFill.mid{background:linear-gradient(90deg,#e8a33a,#f4cf5a)}
 #hpFill.low{background:linear-gradient(90deg,#e2433b,#ff7a6a)}
 #hpTxt{font-size:12px;font-weight:700;color:#cfd6e6;display:flex;justify-content:space-between}
-#ammoBox{display:flex;flex-direction:column;align-items:center;line-height:1.25;min-width:64px}
+#ammoBox{display:flex;flex-direction:column;align-items:center;line-height:1.25;min-width:64px;white-space:nowrap}
+#ammoTxt{white-space:nowrap}
+/* شاشات ضيقة (٣٦٠): من غير لف ولا تراكب — الكلمات تتشال والرقم والعمود يفضلوا */
+@media (max-width:400px){
+  #topbar{gap:8px;left:8px;right:8px}
+  #hpWrap{min-width:74px}
+  #hpTxt>span:first-child{display:none}
+  #weaponName{display:none}
+  #ammoBox{min-width:56px;padding:7px 8px}
+  #moneyBox{padding:7px 8px}
+  #btnUp{min-width:62px;padding:0 7px}
+}
 #weaponName{font-size:10px;color:#9aa4ba;font-weight:700}
 #ammoTxt{font-size:14px;font-weight:900;color:#fff;letter-spacing:.5px}
 #ammoTxt.low{color:#ffc45e;text-shadow:0 0 7px rgba(255,180,60,.55)}
@@ -1507,7 +1518,7 @@ function spawnZombie(kind,x,z){
   var hpMul=DIFF[game.diff].hp;
   var z0={
     kind:kind,h:h,pos:h.g.position,hp:cfg.hp*hpMul*(1+Math.min(1.1,game.levelTime/240)),maxHp:cfg.hp*hpMul*(1+Math.min(1.1,game.levelTime/240)),speed:cfg.speed*DIFF[game.diff].spd*(game.speedMul||1),   // السرعة بتزيد مع وقت الدور (تصعيد)
-    dmg:cfg.dmg*DIFF[game.diff].dmg,state:'idle',phase:rnd(0,6.3),atk:0,stagger:0,dead:false,deadT:0,
+    dmg:cfg.dmg*DIFF[game.diff].dmg*(1+Math.min(0.8,(game.escT||0)/300)),state:'idle',phase:rnd(0,6.3),atk:0,stagger:0,dead:false,deadT:0,
     groanT:rnd(1,5),money:cfg.money,scale:cfg.scale,radius:0.45*cfg.scale,idleT:0,knock:new T.Vector3(),eyes:eyes
   };
   Z.push(z0);
@@ -1628,7 +1639,7 @@ var DIFF=[
 ];
 var QUALITY={level:2,particles:true,zombieCap:11};
 var game={
-  state:'menu',level:1,diff:1,money:0,time:0,levelTime:0,runTime:0,kills:0,
+  state:'menu',level:1,diff:1,money:0,time:0,levelTime:0,runTime:0,escT:0,kills:0,
   objective:'',target:null,spawnT:0,wave:0,key:false,panels:0,freed:false,bossDead:false,
   hurtFlash:0,shake:0,dead:false
 };
@@ -2058,7 +2069,13 @@ function tryMelee(){
 }
 function damageZombie(z,dmg,dir,point,head){
   // الدخل بيتدفع للضرر مش للقتلة: اللاعب اللي ضرب ٩٠٪ ومات بياخد حقه
-  if(dmg>0){ game.money+=dmg*0.10; window.__DMGMONEY=(window.__DMGMONEY||0)+dmg*0.10; updateMoneyHUD(); }
+  // الدخل نسبي والدفع ثابت للعدو: ضرر/أقصى صحة × سعر الزومبي — زومبي ٣٥٠hp بيدفع زي ١٠٠hp
+  if(dmg>0){
+    var pay=z.pay;
+    if(pay===undefined){ var mm=z.money; pay=(mm&&mm.length)?((mm[0]+mm[1])/2)*DIFF[game.diff].money:20; z.pay=pay; }
+    var earn=(dmg/Math.max(1,z.maxHp))*pay*0.5;
+    game.money+=earn; window.__DMGMONEY=(window.__DMGMONEY||0)+earn; updateMoneyHUD();
+  }
   if(z.dead)return;
   z.hp-=dmg;
   spawnBlood(point?point.x:z.pos.x,point?point.y:z.pos.y+1.1,z.pos.z,head?14:6);
@@ -2086,8 +2103,7 @@ function killZombie(z){
   // القتلة تتحس في الإيد: نبضة قصيرة + رجّة صغيرة (الوحش أطول)
   buzz(z.isBoss?90:22);
   game.shake=Math.max(game.shake,z.isBoss?1.6:0.22);
-  var money=rnd(z.money[0],z.money[1])*DIFF[game.diff].money*0.25;   // المكافأة الكبيرة بقت على الضرر
-  dropCoins(z.pos.x,z.pos.z,money);
+  // مفيش عملات على الأرض: الدفع بقى لحظي ونسبي وقت الضرب
   spawnBlood(z.pos.x,z.pos.y+1.2,z.pos.z,12);
   if(z.isBoss){
     game.bossDead=true; boss=null;
@@ -2628,7 +2644,7 @@ function resetPlayer(){
   playerH.g.rotation.x=0;
   W.cur='pistol'; W.reloading=false; W.next=0;
   for(var k in W.ammo)W.ammo[k]=magSize(k);
-  game.kills=0; game.levelTime=0; game.hurtFlash=0; game.shake=0; game.dead=false;
+  game.kills=0; game.levelTime=0; game.hurtFlash=0; game.shake=0; game.dead=false; if(game.level===1)game.escT=0;
   updateHpHUD(); updateAmmoHUD();
 }
 function setupLevel1(){
@@ -3507,7 +3523,7 @@ function loop(t){
   if(window.__LT_TS!==undefined)dt*=window.__LT_TS;
   game.time+=dt;
   if(game.state==='playing'){
-    game.levelTime+=dt; game.runTime+=dt;
+    game.levelTime+=dt; game.runTime+=dt; if(game.level!==3)game.escT=(game.escT||0)+dt;
     updatePlayer(dt);
     updateZombies(dt);
     updateCoins(dt);
@@ -3583,7 +3599,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v129-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v133-2026-12-19';window.FINGERPRINT='3909c898';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
@@ -3592,7 +3608,7 @@ window.__LT={
     var dt=step||1/30, i;
     for(i=0;i<n;i++){
       if(game.state!=='playing')break;
-      game.time+=dt; game.levelTime+=dt; game.runTime+=dt;
+      game.time+=dt; game.levelTime+=dt; game.runTime+=dt; if(game.level!==3)game.escT=(game.escT||0)+dt;
       updatePlayer(dt); updateZombies(dt); updateCoins(dt); updateSpawner(dt); updateBeats();
       updateInteractions(dt); updateSurvivor(dt); updateGate(dt); updateObjectives(dt);
       if(input.fire)tryFire();
