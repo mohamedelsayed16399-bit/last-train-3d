@@ -86,6 +86,10 @@ h3{font-size:16px;font-weight:700;color:#cfd6e6}
 #crosshair .ch{position:absolute;background:#ff5b4d;box-shadow:0 0 6px rgba(255,80,60,.9)}
 #hitmark{position:absolute;top:50%;left:50%;width:34px;height:34px;margin:-17px 0 0 -17px;opacity:0}
 #hitmark.on{animation:hm .22s ease-out}
+#dmgdir{position:absolute;top:50%;left:50%;width:0;height:0;opacity:0;pointer-events:none}
+#dmgdir svg{position:absolute;left:-120px;top:-150px;overflow:visible;filter:drop-shadow(0 0 7px rgba(255,64,44,.95))}
+#dmgdir.on{animation:dd .55s ease-out}
+@keyframes dd{0%{opacity:.95}60%{opacity:.5}100%{opacity:0}}
 @keyframes hm{0%{opacity:1;transform:scale(.7)}100%{opacity:0;transform:scale(1.35)}}
 #grain{position:fixed;inset:-40px;z-index:16;pointer-events:none;opacity:.06;mix-blend-mode:screen;
   background-repeat:repeat;animation:grainmove .5s steps(3) infinite}
@@ -187,6 +191,7 @@ h3{font-size:16px;font-weight:700;color:#cfd6e6}
     <div class="ch" style="top:11px;left:0;height:2px;width:7px"></div>
     <div class="ch" style="top:11px;right:0;height:2px;width:7px"></div>
   </div>
+  <div id="dmgdir"><svg width="240" height="120" viewBox="0 0 240 120"><path d="M62.6 28.1 A 100 100 0 0 1 177.4 28.1" stroke="rgba(255,64,44,.95)" stroke-width="8" stroke-linecap="round" fill="none"/></svg></div>
   <div id="hitmark"><svg width="34" height="34" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.5" fill="none"><path d="M4 4l5 5M20 4l-5 5M4 20l5-5M20 20l-5-5"/></svg></div>
   <div id="vig"></div>
   <div id="vignette"></div>
@@ -1952,6 +1957,17 @@ function killZombie(z){
    تحديث الزومبي
 ================================================================== */
 function buzz(ms){ window.__BUZZ_N=(window.__BUZZ_N||0)+1; window.__BUZZ_LAST=ms; try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+function showDmgDir(hdx,hdz,hl){
+  // اتجاه اللي ضربك بالنسبة للكاميرا: قدام = 0°، يمين = +90°، ورا = 180°، شمال = -90°
+  var y=cam.yaw, c=Math.cos(y), s2=Math.sin(y);
+  var rr=(hdx*c-hdz*s2)/hl;      // مركبة اليمين
+  var rf=(-hdx*s2-hdz*c)/hl;     // مركبة القدام
+  var deg=Math.atan2(rr,rf)*180/Math.PI;
+  var e=qs('#dmgdir'); e.style.transform='rotate('+deg.toFixed(1)+'deg)';
+  e.classList.remove('on'); void e.offsetWidth; e.classList.add('on');
+  window.__DMGDIR=Math.round(deg*10)/10;
+  return deg;
+}
 function hitPlayer(dmg,sx,sz){
   if(P.dead)return;
   if(P.roll>0)return;   // مراوغة: لحظة مناعة قصيرة
@@ -1962,6 +1978,7 @@ function hitPlayer(dmg,sx,sz){
     var hl=Math.sqrt(hdx*hdx+hdz*hdz)||0.001;
     // يمين الكاميرا = (cos yaw, -sin yaw). الإشارة كانت معكوسة قبل كده (يمين بيتسمع شمال)
     pan=clamp((hdx*Math.cos(cam.yaw)-hdz*Math.sin(cam.yaw))/hl*1.2,-1,1);
+    showDmgDir(hdx,hdz,hl);
   }
   A.hurt(pan);
   hurtFlash(0.5);
@@ -3330,7 +3347,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v74-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v75-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
