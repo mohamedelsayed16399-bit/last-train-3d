@@ -2232,7 +2232,7 @@ function updatePlayer(dt){
   // قفز
   if(input.jumpQ){ input.jumpQ=false;
     if(P.onGround&&!P.dead){
-      if(mlen>0.35){ P.roll=0.38; P.rollVX=vx; P.rollVZ=vz; A.step(1.2); game.rollHintDone=true; }   // عرف يعملها → مفيش تلميح
+      if(mlen>0.35){ P.roll=0.38; P.rollVX=vx; P.rollVZ=vz; A.step(1.2); game.rollHintDone=true; TEACH.roll=1; }   // عرف يعملها → مفيش تلميح
       else { P.vy=4.4; P.onGround=false; }
     }
   }
@@ -3461,7 +3461,7 @@ function startLevel(n){
   clearLevel();
   addGateCols();
   dressLevel(n);
-  game.level=n; game.panels=0; game.key=false; game.fireHintDone=false; game.rollHintDone=false; try{ resetBeats(n); }catch(e){} game.bossDead=false; game.winObjective=false;
+  game.level=n; game.panels=0; game.key=false; game.fireHintDone=false; game.rollHintDone=false; if(n===1)teachClear(); try{ resetBeats(n); }catch(e){} game.bossDead=false; game.winObjective=false;
   SPAWNS=(n===1?SPAWNS_L:(n===2?SPAWNS2:SPAWNS3));
   resetPlayer();
   if(n>=2)P.pos.set(0,0,22);   // بعيد عن الحيطة الخلفية عشان الكاميرا تلاقي مكان
@@ -3832,26 +3832,36 @@ qs('#btnWinQuit').addEventListener('click',function(){ A.ui(); goMenu(); });
 var arrowEl=qs('#arrowSvg'), arrowTxt=qs('#arrowTxt');
 var _ring=null;
 var _hintT=0;
+var TEACH={};
+function teachClear(){ TEACH={}; }            // بيتنادى مع بداية دور جديد
+function teachLogReset(){ window.__TEACH_LOG={}; }
+function teach(key,msg,ms){
+  if(TEACH[key])return false;
+  TEACH[key]=1;
+  window.__TEACH_LOG=window.__TEACH_LOG||{}; window.__TEACH_LOG[key]=(window.__TEACH_LOG[key]||0)+1;
+  toast(msg,ms||2200);
+  return true;
+}
+function nearestZombieDist(){
+  var nd=1e9;
+  for(var i=0;i<Z.length;i++){ var z=Z[i]; if(z.dead)continue;
+    var dx=z.pos.x-P.pos.x, dz=z.pos.z-P.pos.z, d=Math.sqrt(dx*dx+dz*dz); if(d<nd)nd=d; }
+  return nd;
+}
+// كل ميكانيكا ليها سطر واحد، أول مرة تبقى قدام اللاعب، ومرة واحدة في الدور
 function updateFireHint(dt){
   if(!_ring)_ring=qs('#btnFire');
   if(!_ring)return;
-  if(!game.rollHintDone&&!(P.roll>0)&&!P.dead&&game.level===1){
-    var ndr=1e9;
-    for(var ri=0;ri<Z.length;ri++){ var rz=Z[ri]; if(rz.dead)continue;
-      var rdx=rz.pos.x-P.pos.x, rdz=rz.pos.z-P.pos.z, rd=Math.sqrt(rdx*rdx+rdz*rdz);
-      if(rd<ndr)ndr=rd; }
-    if(ndr<3.4){ game.rollHintDone=true; window.__ROLLHINT=(window.__ROLLHINT||0)+1;
-      toast('اقفز وانت بتتحرك = دحرجة بعيد عن الزومبي',2800); }
+  if(P.dead)return;
+  var nd=nearestZombieDist();
+  if(nd<14 && teach('fire','اضرب الزومبي قبل ما يقرب')){
+    _ring.classList.add('hint'); clearTimeout(_hintT);
+    _hintT=setTimeout(function(){ _ring.classList.remove('hint'); },2400);
   }
-  if(!game.fireHintDone&&game.kills===0&&!P.dead){
-    var nd=1e9;
-    for(var i=0;i<Z.length;i++){ var z=Z[i]; if(z.dead)continue;
-      var dx=z.pos.x-P.pos.x, dz=z.pos.z-P.pos.z, d=Math.sqrt(dx*dx+dz*dz);
-      if(d<nd)nd=d; }
-    if(nd<14){ game.fireHintDone=true; window.__FIREHINT=(window.__FIREHINT||0)+1;
-      _ring.classList.add('hint'); clearTimeout(_hintT);
-      _hintT=setTimeout(function(){ _ring.classList.remove('hint'); },2400); }
-  }
+  if(nd<3.4 && !(P.roll>0)) teach('roll','اقفز وانت بتتحرك = دحرجة بعيد عن الزومبي',2800);
+  if(nd<2.4) teach('melee','الزومبي جنبك — اضغط الضربة');
+  if(W.ammo[W.cur]<=0 && !W.reloading) teach('reload','الطلقات خلصت — اضغط إعادة التحميل');
+  if(P.hp < P.maxHp*0.45 && P.med>0) teach('med','خد شنطة إسعاف — الزر اللي تحت');
 }
 function updateReloadRing(){
   if(!_ring)_ring=qs('#btnFire');
@@ -4107,7 +4117,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v164-2026-12-19';window.FINGERPRINT='bdd79818';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v165-2026-12-19';window.FINGERPRINT='ea0ea0d2';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   zset:function(i,state,x,zz,yaw){ var o=Z[i]; if(!o)return null; if(state)o.state=state; if(typeof x==='number')o.pos.x=x; if(typeof zz==='number')o.pos.z=zz; if(typeof yaw==='number')o.h.g.rotation.y=yaw; return o.state; },
@@ -4291,6 +4301,11 @@ window.__LT={
     return o; },
   profOn:function(v){ window.__LT_PROF=(v!==false); return !!window.__LT_PROF; },
   off:function(k,v){ var O=window.__LT_OFF||(window.__LT_OFF={}); O[k]=(v!==false); return O[k]; },
+  teachLog:function(){ return window.__TEACH_LOG||{}; },
+  teachLogReset:function(){ teachLogReset(); return true; },
+  teachClear:function(){ teachClear(); return true; },
+  hp:function(v){ if(typeof v==='number'){P.hp=v; try{updateHpHUD();}catch(e){}} return P.hp; },
+  med:function(v){ if(typeof v==='number'){P.med=v;} return P.med; },
   ammo:function(n){ if(typeof n==='number'){ W.ammo[W.cur]=n; try{updateAmmoHUD();}catch(e){} } return W.ammo[W.cur]; },
   // هارفنس بس: إطفاء/تشغيل حاجة واحدة لقياس تكلفتها. مش بيغيّر اللعب.
   cost:function(k,on){ on=(on!==false); var B=window.__LTCB||(window.__LTCB={});
