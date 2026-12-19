@@ -1748,7 +1748,10 @@ function updatePlayer(dt){
   playerH.g.position.copy(P.pos);
   playerH.g.rotation.y=P.yaw+Math.PI;
   var moving=mlen>0.08;
-  if(playerH.acts){ playerH.mixer.update(dt); playAct(playerH, moving?'Run':'Idle', 0.18); }
+  if(playerH.acts){ playerH.mixer.update(dt); playAct(playerH, moving?'Run':'Idle', 0.18);
+    // سرعة الأنيميشن تتبع سرعة المشي الفعلية (كانت دايمًا 1× حتى وإنت بتمشي بالتصويب 3.0 م/ث → رجلين بتتزحلق)
+    if(moving&&playerH.acts.Run) playerH.acts.Run.setEffectiveTimeScale(clamp(spd/4.3,0.55,1.15));
+  }
   else animRig(playerH,P.phase,moving?0.9:0.05,{aim:P.aiming});
   if(armRBone){ armRBone.rotation.x+=ARM_POSE[0]; armRBone.rotation.z+=ARM_POSE[1]; }
   if(meleeSwingT>0){
@@ -3249,7 +3252,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v59-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v60-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
@@ -3316,6 +3319,7 @@ window.__LT={
   steps:function(){ return window.__STEP_N||0; },
   groangeo:function(){ return window.__GROAN_GEO||null; },
   groanpan:function(){ return window.__GROAN_PAN===undefined?null:window.__GROAN_PAN; },
+  animts:function(){ try{ return {cur:playerH.cur, ts:playerH.acts&&playerH.acts.Run?Math.round(playerH.acts.Run.getEffectiveTimeScale()*1000)/1000:null, aiming:!!P.aiming}; }catch(e){ return null; } },
   swing:function(){ return {t:Math.round(meleeSwingT*1000)/1000, armX:armRBone?Math.round(armRBone.rotation.x*1000)/1000:null, foreX:foreRBone?Math.round(foreRBone.rotation.x*1000)/1000:null}; },
   hurtpan:function(){ return window.__HURT_PAN===undefined?null:window.__HURT_PAN; },
   hitAt:function(sx,sz){ window.__HURT_PAN='unset'; hitPlayer(1,sx,sz); return window.__HURT_PAN; },
