@@ -29,6 +29,12 @@ if [ -f qa/legible.mjs ]; then
   python3 -m http.server $PORT --directory "$DIR" >/dev/null 2>&1 & SRV=$!
   for i in $(seq 1 25); do (exec 3<>/dev/tcp/127.0.0.1/$PORT) 2>/dev/null && break; sleep 0.3; done
   node qa/legible.mjs "http://localhost:$PORT/$BASE" || FAIL=1
+  # كونترول: نفس الفحص على صندوق هدف مضيّق عمدًا — لازم يمسك القطع ويخرج بفشل
+  if node qa/legible.mjs "http://localhost:$PORT/$BASE" --neg-cut >/tmp/negcut.txt 2>&1; then
+    echo "FAIL الكونترول ما مسكش القطع"; FAIL=1
+  else
+    echo "كونترول القطع مسك ✓"
+  fi
   kill $SRV 2>/dev/null
 else
   echo "FAIL qa/legible.mjs مش موجود"; FAIL=1
