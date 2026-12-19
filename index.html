@@ -924,9 +924,13 @@ function buildStation(){
   // كراسي
   [-12,0,12].forEach(function(z){
     [-6.4,6.4].forEach(function(x){
-      var b=box(2.4,0.12,0.6,x,0.5,z,MAT.metal,{col:true,low:true});
-      box(2.4,0.5,0.08,x,0.78,z+0.26,MAT.metal);
-      box(0.1,0.5,0.5,x-1.1,0.25,z,MAT.metal); box(0.1,0.5,0.5,x+1.1,0.25,z,MAT.metal);
+      // كرسي انتظار: مقعد أعمق، ظهر متصل، و٤ رجلين واصلين للأرض
+      box(2.4,0.10,0.74,x,0.46,z,MAT.metal,{col:true,low:true});
+      box(2.4,0.44,0.07,x,0.70,z+0.34,MAT.metal);
+      box(2.4,0.06,0.07,x,0.50,z+0.34,MAT.dark);
+      box(0.12,0.46,0.12,x-1.12,0.23,z-0.30,MAT.metal); box(0.12,0.46,0.12,x+1.12,0.23,z-0.30,MAT.metal);
+      box(0.12,0.46,0.12,x-1.12,0.23,z+0.30,MAT.metal); box(0.12,0.46,0.12,x+1.12,0.23,z+0.30,MAT.metal);
+      box(2.2,0.05,0.05,x,0.18,z-0.28,MAT.metal); box(2.2,0.05,0.05,x,0.18,z+0.28,MAT.metal);
     });
   });
   // بوابات التذاكر
@@ -3715,7 +3719,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v136-2026-12-19';window.FINGERPRINT='fdb107c7';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v137-2026-12-19';window.FINGERPRINT='ed3959fc';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
