@@ -258,6 +258,8 @@ h3{font-size:16px;font-weight:700;color:#cfd6e6}
       <p><b>التعبئة:</b> بتملّي المخزن.</p>
       <p><b>شنطة الإسعاف:</b> بترجّع صحة.</p>
       <p><b>اليد الخضرا:</b> بتظهر لما تقف جنب حاجة تتفاعل معاها (باب، مفتاح، كهربا، إنقاذ). اقف واضغط عليها.</p>
+      <p><b>السهم (فوق):</b> وانت واقف بتنطّ، وانت بتمشي بتدحرج. الدحرجة بتديك لحظة مناعة — استخدمها لما الزومبي يلزق فيك.</p>
+      <p><b>تبديل السلاح (⇄):</b> بينقل بين الأسلحة اللي معاك. كل سلاح ليه سرعته وذخيرته.</p>
       <p><b>الفلوس:</b> بتنزل من الزومبي، وبتشتري بيها ترقيات بين الأدوار.</p>
     </div>
     <button class="btn primary" id="btnHowOk">فهمت</button>
@@ -3303,7 +3305,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v68-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v69-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
