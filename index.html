@@ -1306,6 +1306,34 @@ function addInter(x,z,r,label,hold,onDone,mesh){
 /* ==================================================================
    الشخصيات
 ================================================================== */
+// حاشية فريسنل على اللاعب: الحروف اللي بتتجه بعيد عن الكاميرا بس هي اللي تنوّر
+function addRim(m,opts){
+  if(!m||m.userData.__rim)return m;
+  m.userData.__rim=true;
+  opts=opts||{};
+  var col=opts.color||'vec3(0.34,0.52,0.86)', amt=opts.amount||1.2, pw=opts.power||2.5;
+  var prev=m.onBeforeCompile;
+  m.onBeforeCompile=function(sh,renderer){
+    if(prev)prev.call(this,sh,renderer);
+    sh.vertexShader='varying vec3 vRimN;\nvarying vec3 vRimV;\n'+sh.vertexShader
+      .replace('#include <defaultnormal_vertex>','#include <defaultnormal_vertex>\n  vRimN = normalize( transformedNormal );')
+      .replace('#include <project_vertex>','#include <project_vertex>\n  vRimV = normalize( -mvPosition.xyz );');
+    sh.fragmentShader='varying vec3 vRimN;\nvarying vec3 vRimV;\n'+sh.fragmentShader
+      .replace('#include <dithering_fragment>','#include <dithering_fragment>\n  { float _rm = pow( 1.0 - clamp( dot( normalize(vRimN), normalize(vRimV) ), 0.0, 1.0 ), '+pw.toFixed(1)+' ); gl_FragColor.rgb += '+col+' * _rm * '+amt.toFixed(2)+'; }');
+  };
+  m.needsUpdate=true;
+  return m;
+}
+function applyRim(root,opts){
+  var seen=[];
+  if(!root)return 0;
+  root.traverse(function(o){
+    if(!o.isMesh||!o.material)return;
+    var ms=Array.isArray(o.material)?o.material:[o.material];
+    for(var i=0;i<ms.length;i++){ if(ms[i]&&seen.indexOf(ms[i])<0){ seen.push(ms[i]); addRim(ms[i],opts); } }
+  });
+  return seen.length;
+}
 function makeRig(opt){
   opt=opt||{};
   var mS=new T.MeshLambertMaterial({color:opt.skin||0xc9a07a});
@@ -1400,6 +1428,7 @@ var P={
 var cam={yaw:0,pitch:-0.13,dist:6.2,sh:0.92,fov:58};
 var playerH=makeRig({cloth:0x2c3a4a,pants:0x151b23,skin:0xa87a52,shoe:0x0a0c0f,hairC:0x120f0b});
 if(HD&&playerH&&playerH.g)playerH.g.traverse(function(o){ if(o.isMesh)o.castShadow=true; });
+try{ applyRim(playerH.g); }catch(e){}
 playerH.g.position.copy(P.pos);
 scene.add(playerH.g);
 var backpack=new T.Mesh(new T.BoxGeometry(0.38,0.42,0.2),new T.MeshLambertMaterial({color:0x2f3a24}));
@@ -3994,9 +4023,10 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v150-2026-12-19';window.FINGERPRINT='e7379860';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v151-2026-12-19';window.FINGERPRINT='7b44f98a';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
+  ph:function(){ return (typeof playerH!=='undefined'&&playerH&&playerH.g)?playerH.g:null; },
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
   level:function(n){ startLevel(n); },
   stepSim:function(n,step){
@@ -4225,6 +4255,8 @@ loadModels(function(){
           if(mm.roughness!==undefined)mm.roughness=0.98;
           if(mm.specular)mm.specular.setHex(0x0a0a0c);
           if(mm.shininess!==undefined)mm.shininess=4;
+          if(mm.emissiveIntensity!==undefined&&!mm.map)mm.emissiveIntensity=0;
+          addRim(mm);
           mm.needsUpdate=true;
         }
       }
