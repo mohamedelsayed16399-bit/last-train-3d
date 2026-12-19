@@ -1318,7 +1318,10 @@ function modelGuard(){
       var d=document.createElement('div'); d.id='modelWarn';
       d.style.cssText='position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:99;'+
         'background:rgba(150,20,20,.92);color:#fff;font:700 13px/1.5 system-ui;padding:10px 12px;border-radius:10px;text-align:center';
-      d.textContent='الموديلات مش اتحمّلت — اللعبة شغالة بنسخة احتياطية';
+      // رسالة محايدة للاعب — التشخيص بيتسجّل في MODELS._err و__MODEL_TIMEOUT، مش على الشاشة
+      d.textContent='التحميل واخد وقت…';
+      setTimeout(function(){ try{ d.style.transition='opacity .6s'; d.style.opacity='0';
+        setTimeout(function(){ if(d.parentNode)d.parentNode.removeChild(d); },700); }catch(e){} }, 6000);
       document.body.appendChild(d);
     }catch(e){}
   }
@@ -3460,7 +3463,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v87-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v88-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
