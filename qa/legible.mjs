@@ -14,6 +14,7 @@ if (!URL) { console.error('usage: node qa/legible.mjs <url> [--neg] [--neg-contr
 const NEG = process.argv.includes('--neg');
 const NEGC = process.argv.includes('--neg-contrast');
 const NEGCUT = process.argv.includes('--neg-cut'); // كونترول: نضيّق صندوق الهدف عمدًا — لازم يمسك قطع
+const NEGOV = process.argv.includes('--neg-overlap'); // كونترول: نرجّع الشريط فوق الأزرار عمدًا
 const MIN_TEXT = 11, MIN_GAP = 6, MIN_CONTRAST = 4.5;
 const DSF = 2;
 
@@ -45,6 +46,7 @@ await new Promise(r=>setTimeout(r,2500));
 if (NEG) await page.addStyleTag({content:'#moneyBox{position:fixed!important;left:6px!important;bottom:6px!important;width:140px!important;height:70px!important;z-index:99999!important;display:block!important;opacity:1!important}'});
 if (NEGC) await page.addStyleTag({content:'#moneyBox .hlbl{color:#3a3a3a!important}'});
 if (NEGCUT) await page.addStyleTag({content:'#objTxt{max-width:70px!important;overflow:hidden!important}'});
+if (NEGOV) await page.addStyleTag({content:'#toast{top:40px!important}'});
 
 // ١) النصوص + ٢) المسافات
 const geo = await page.evaluate((MIN_TEXT, MIN_GAP)=>{
@@ -72,6 +74,24 @@ const geo = await page.evaluate((MIN_TEXT, MIN_GAP)=>{
     return ovl?-Math.round(Math.min(a.r2,b.r2)-Math.max(a.x,b.x)):Math.round(Math.hypot(dx,dy)); };
   const pairs=[]; hud.forEach(h=>touch.forEach(t=>pairs.push({hud:h.id,touch:t.id,gap:gap(h.rect,t.rect)})));
   pairs.sort((p,q)=>p.gap-q.gap);
+  // تراكب الصف العلوي: ممنوع أي تقاطع بين الأزرار وشريط الهدف وشريط التعليمات
+  var ovl=null;
+  try{
+    var tt=document.getElementById('toast'); var oe2=document.getElementById('objTxt'); var prevObj=oe2?oe2.textContent:null;
+    if(oe2) oe2.textContent='المفتاح جوه واحد من الأكشاك المفتوحة';
+    if(tt){ tt.textContent='اضرب الزومبي قبل ما يقرب'; tt.classList.add('on');
+      var ow2=document.getElementById('objWrap'); var rr=ow2?ow2.getBoundingClientRect():null;
+      if(rr&&rr.bottom) tt.style.top=Math.max(142,Math.round(rr.bottom+8))+'px'; }
+    var sel=['#btnPause','#btnUp','#ammoBox','#moneyBox','#hpWrap','#objWrap','#toast'];
+    var box=sel.map(function(s2){ var e=document.querySelector(s2); if(!e) return null; var r=e.getBoundingClientRect(); var cs=getComputedStyle(e);
+      if(cs.display==='none'||cs.visibility==='hidden'||r.width<1||r.height<1) return null; return {s:s2,x:r.x,y:r.y,w:r.width,h:r.height}; }).filter(Boolean);
+    var hit=[];
+    for(var i2=0;i2<box.length;i2++)for(var j2=i2+1;j2<box.length;j2++){ var A=box[i2],B=box[j2];
+      if(!(A.x+A.w<=B.x||B.x+B.w<=A.x||A.y+A.h<=B.y||B.y+B.h<=A.y)) hit.push([A.s,B.s]); }
+    ovl={boxes:box,hit:hit};
+    if(tt) tt.classList.remove('on');
+    if(oe2&&prevObj!==null) oe2.textContent=prevObj;
+  }catch(e){ ovl={err:String(e)}; }
   // النص المضغوط (بعد ٦ ثواني) هو اللي اللاعب بيشوفه أغلب الدور — نقيسه كمان
   var objC=null; var oe=document.getElementById('objTxt');
   if(oe){ var had=oe.classList.contains('compact'); oe.classList.add('compact'); void oe.offsetHeight;
@@ -79,7 +99,7 @@ const geo = await page.evaluate((MIN_TEXT, MIN_GAP)=>{
       cut:(oe.scrollWidth>oe.clientWidth+Math.max(3,0.45*parseFloat(getComputedStyle(oe).fontSize)))||(oe.scrollHeight>oe.clientHeight+Math.max(3,0.45*parseFloat(getComputedStyle(oe).fontSize)))};
     if(!had) oe.classList.remove('compact'); }
   return {texts, small:texts.filter(t=>t.fs<MIN_TEXT), tight:pairs.filter(p=>p.gap<MIN_GAP), worst:pairs.slice(0,3), vw:innerWidth,
-    cut:texts.filter(t=>t.cut).map(t=>({el:t.el,txt:t.full,rect:t.rect})), objCompact:objC};
+    cut:texts.filter(t=>t.cut).map(t=>({el:t.el,txt:t.full,rect:t.rect})), objCompact:objC, overlap:ovl};
 }, MIN_TEXT, MIN_GAP);
 
 // ٣) التباين: نخفي لون النص، نصوّر، ونقيس الخلفية المحلية بالبكسل، وبعدين نرجّع اللون
@@ -109,9 +129,10 @@ const contrast = geo.texts.map(t=>{
 });
 const lowContrast = contrast.filter(c=>c.ratio < MIN_CONTRAST);
 const ok = geo.small.length===0 && geo.tight.length===0 && lowContrast.length===0
-  && geo.cut.length===0 && !(geo.objCompact&&geo.objCompact.cut);
-console.log(JSON.stringify({ url:URL, neg:NEG, negContrast:NEGC, negCut:NEGCUT, viewport:geo.vw, texts:geo.texts.length,
+  && geo.cut.length===0 && !(geo.objCompact&&geo.objCompact.cut)
+  && !(geo.overlap&&geo.overlap.hit&&geo.overlap.hit.length);
+console.log(JSON.stringify({ url:URL, neg:NEG, negContrast:NEGC, negCut:NEGCUT, negOverlap:NEGOV, viewport:geo.vw, texts:geo.texts.length,
   minFont:Math.min(...geo.texts.map(t=>t.fs)), smallText:geo.small, tightPairs:geo.tight, closest:geo.worst,
-  minContrast:Math.min(...contrast.map(c=>c.ratio)), lowContrast, cut:geo.cut, objCompact:geo.objCompact, contrast,
+  minContrast:Math.min(...contrast.map(c=>c.ratio)), lowContrast, cut:geo.cut, objCompact:geo.objCompact, overlap:geo.overlap, contrast,
   result: ok?'OK':'FAIL' }));
 process.exit(ok?0:1);

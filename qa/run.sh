@@ -35,6 +35,11 @@ if [ -f qa/legible.mjs ]; then
   else
     echo "كونترول القطع مسك ✓"
   fi
+  if node qa/legible.mjs "http://localhost:$PORT/$BASE" --neg-overlap >/tmp/negov.txt 2>&1; then
+    echo "FAIL كونترول التراكب ما مسكش"; FAIL=1
+  else
+    echo "كونترول التراكب مسك ✓"
+  fi
   kill $SRV 2>/dev/null
 else
   echo "FAIL qa/legible.mjs مش موجود"; FAIL=1
