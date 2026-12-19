@@ -1053,6 +1053,20 @@ function buildStation(){
   // كشك التذاكر
   var boothTex=TEX.wood();
   var booth=box(3.0,2.7,2.2,-5.6,1.35,16,new T.MeshLambertMaterial({color:0xb0b0b0,map:boothTex,bumpMap:boothTex,bumpScale:0.5}),{col:true});
+  // ٦ أكشاك على الحيطة الغربية — الهندسة ثابتة، والفتح بيتغيّر كل دور
+  window.__KIOSKS=[{x:-5.6,z:16,lamp:null}];
+  (function(){ var _r=Math.random; Math.random=function(){return 0.5;};
+    try{
+      var KZ=[22,10,4,-2,-8];
+      for(var _k=0;_k<KZ.length;_k++){
+        var kz=KZ[_k];
+        box(2.4,2.2,1.8,-5.6,1.1,kz,new T.MeshLambertMaterial({color:0xa8a49c,map:boothTex,bumpMap:boothTex,bumpScale:0.4}),{col:true});
+        box(2.5,0.12,1.9,-5.6,2.16,kz,MAT.dark);
+        var lp=new T.Mesh(new T.CircleGeometry(0.08,12),new T.MeshBasicMaterial({color:0xd12a2a}));
+        lp.position.set(-4.34,1.85,kz); lp.rotation.y=Math.PI/2; world.add(lp);
+        window.__KIOSKS.push({x:-5.6,z:kz,lamp:lp});
+      }
+    } finally { Math.random=_r; } })();
   (function(){ var _r=Math.random; Math.random=function(){return 0.5;};
     try{ box(3.16,0.22,2.34,-5.6,0.11,16,MAT.dark);
          box(3.10,0.10,2.28,-5.6,2.70,16,MAT.metal);
@@ -3102,10 +3116,19 @@ function setupLevel1(){
   var ring=new T.Mesh(new T.TorusGeometry(0.17,0.055,8,16),keyMat); ring.position.z=-0.38; ring.rotation.y=Math.PI/2; keyG.add(ring);
   var t1=new T.Mesh(new T.BoxGeometry(0.20,0.09,0.12),keyMat); t1.position.set(0,0,0.24); keyG.add(t1);
   var t2=new T.Mesh(new T.BoxGeometry(0.20,0.09,0.09),keyMat); t2.position.set(0,0,0.10); keyG.add(t2);
-  // ٦ أماكن حوالين الكشك على الجهة المفتوحة، والمفتاح في واحد منهم كل دور
-  var KEY_POOL=[[-3.45,1.12,16.4],[-3.45,1.12,15.2],[-3.45,0.55,17.4],[-3.45,1.12,16.9],[-3.15,0.35,16.0],[-3.45,1.12,17.8]];
-  var kspot=KEY_POOL[Math.floor(Math.random()*KEY_POOL.length)];
+  // ٦ أكشاك، ٣ منهم مفتوحة كل دور، والمفتاح في واحد من التلاتة
+  var KS=(window.__KIOSKS||[]).slice();
+  for(var qi=KS.length-1;qi>0;qi--){ var qj=Math.floor(Math.random()*(qi+1)); var qt=KS[qi]; KS[qi]=KS[qj]; KS[qj]=qt; }
+  var kopen=KS.slice(0,3);
+  (window.__KIOSKS||[]).forEach(function(k){ if(k.lamp) k.lamp.material.color.setHex(kopen.indexOf(k)>=0?0x27d17a:0xd12a2a); });
+  var kspotK=kopen[Math.floor(Math.random()*kopen.length)];
+  var kspot=[kspotK.x+2.15,1.25,kspotK.z];
   window.__KEYSPOT=kspot.slice();
+  window.__KIOSKOPEN=kopen.map(function(k){return [k.x+2.15,k.z];});
+  kopen.forEach(function(k){
+    if(k===kspotK) return;
+    addInter(k.x+2.15,k.z,2.6,'افتح الكشك',1.0,function(){ toast('الكشك ده فاضي — جرّب كشك تاني'); });
+  });
   keyG.position.set(kspot[0],kspot[1],kspot[2]); keyG.rotation.y=0.5;
   addProp(keyG);
   var keyGlow=new T.Sprite(new T.SpriteMaterial({map:TEX.glow(),color:0xffc247,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:0.20}));
@@ -3120,7 +3143,8 @@ function setupLevel1(){
       setObjective('اطلع من البوابة',new T.Vector3(0,0,-31));
     });
   });
-  setObjective('هات مفتاح البوابة من كشك التذاكر',new T.Vector3(-4.05,0,16));
+  var _oz=0; kopen.forEach(function(k){ _oz+=k.z; }); _oz/=Math.max(1,kopen.length);
+  setObjective('هات مفتاح البوابة من كشك التذاكر',new T.Vector3(-4.05,0,_oz));
 }
 function setupLevel2(){
   // ٦ أماكن مرشحة، وكل دور بيختار ٣ منهم بترتيب مختلف — نفس اللوحات ونفس الميكانيكا، طريق مختلف
@@ -4126,7 +4150,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v173-2026-12-19';window.FINGERPRINT='02fc391f';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v174-2026-12-19';window.FINGERPRINT='3d091560';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   zset:function(i,state,x,zz,yaw){ var o=Z[i]; if(!o)return null; if(state)o.state=state; if(typeof x==='number')o.pos.x=x; if(typeof zz==='number')o.pos.z=zz; if(typeof yaw==='number')o.h.g.rotation.y=yaw; return o.state; },
@@ -4310,6 +4334,7 @@ window.__LT={
     return o; },
   profOn:function(v){ window.__LT_PROF=(v!==false); return !!window.__LT_PROF; },
   off:function(k,v){ var O=window.__LT_OFF||(window.__LT_OFF={}); O[k]=(v!==false); return O[k]; },
+  kiosks:function(){ return {open:(window.__KIOSKOPEN||[]), key:(window.__KEYSPOT||[])}; },
   keySpot:function(){ return (window.__KEYSPOT||[]).slice(); },
   panelSpots:function(){ return (window.__PANELSPOTS||[]).map(function(q){return q.slice();}); },
   input:function(){ return {mx:+input.mx.toFixed(3),my:+input.my.toFixed(3),fire:!!input.fire,aim:!!input.aim,interact:!!input.interact,jumpQ:!!input.jumpQ,meleeQ:!!input.meleeQ,reloadQ:!!input.reloadQ,medQ:!!input.medQ,swapQ:!!input.swapQ}; },
