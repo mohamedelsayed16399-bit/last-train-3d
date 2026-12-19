@@ -1018,6 +1018,21 @@ function buildStation(){
     box(1.0,1.1,0.6,gx,0.55,20,MAT.metal,{col:true,low:true});
     var arm=new T.Mesh(new T.BoxGeometry(0.08,0.06,0.9),MAT.gold); arm.position.set(gx,0.95,20); world.add(arm);
   }
+  // خزاين معدنية على الحيطة الشرقية (صف طويل) — بتكسر الفراغ الغامق
+  (function(){
+    var lk=new T.MeshLambertMaterial({color:0x8f979f,map:MTEX,bumpMap:MTEX,bumpScale:0.5});
+    var lkDark=new T.MeshLambertMaterial({color:0x2b3038});
+    for(var lz=4;lz<=10.4;lz+=1.2){
+      box(0.55,1.9,1.1,6.15,0.95,lz,lk);
+      box(0.10,0.06,0.06,5.86,1.25,lz-0.28,lkDark);   // مقبض
+      box(0.02,0.10,0.34,5.87,1.62,lz+0.12,lkDark);   // لوحة رقم
+    }
+    box(0.6,0.10,7.4,6.15,1.95,7.2,MAT.dark);
+    // وحدة تحكم/شاشة صغيرة على الحيطة الغربية
+    box(0.5,1.5,0.9,-7.1,1.1,-8,new T.MeshLambertMaterial({color:0x2f3a44}));
+    var scr2=new T.Mesh(new T.PlaneGeometry(0.6,0.4),new T.MeshBasicMaterial({color:0x2f8fd8}));
+    scr2.position.set(-6.84,1.45,-8); scr2.rotation.y=Math.PI/2; world.add(scr2);
+  })();
   // كشك التذاكر
   var boothTex=TEX.wood();
   var booth=box(3.0,2.7,2.2,-5.6,1.35,16,new T.MeshLambertMaterial({color:0xb0b0b0,map:boothTex,bumpMap:boothTex,bumpScale:0.5}),{col:true});
@@ -3092,7 +3107,14 @@ function buildLevelLayout(n){
     var PM=new T.MeshPhongMaterial({map:TEX.floor(),specular:0x555a66,shininess:38,color:0x2a2c2e});
     flat(14.8,61,0,-1.5,0.012,PM);
     // الرصيف: ممر طويل ضيق — الكشك والقطر على الجنب، والباقي مسدود بسور بناء
-    W(0.35,3.2,54,6.6,1.6,-2,new T.MeshLambertMaterial({color:0x2a3b4a}));
+    // سور بناء: معدن بخرايط + إعلانات ملزوقة — بدل بلان أزرق مسطح
+    var fenceTex=TEX.metal(); fenceTex.repeat.set(18,1.2);
+    W(0.35,3.2,54,6.6,1.6,-2,new T.MeshLambertMaterial({color:0x7d8894,map:fenceTex,bumpMap:fenceTex,bumpScale:0.6}));
+    for(var fi2=0;fi2<5;fi2++){
+      var fz=-18+fi2*9;
+      var fp2=new T.Mesh(new T.PlaneGeometry(1.4,1.0),new T.MeshLambertMaterial({map:TEX.poster(fi2+1),color:0x8a8a8a}));
+      fp2.position.set(6.42,1.9,fz); fp2.rotation.y=-Math.PI/2; world.add(fp2);
+    }
     W(0.35,3.2,10,-2.2,1.6,24,new T.MeshLambertMaterial({color:0x2a3b4a}));
     for(var sz1=-27;sz1<=27;sz1+=6){
       var pl1=new T.Mesh(new T.BoxGeometry(0.2,0.14,0.2),metal);
@@ -3907,7 +3929,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v144-2026-12-19';window.FINGERPRINT='98fa7182';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v145-2026-12-19';window.FINGERPRINT='34fb62e3';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
