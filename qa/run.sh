@@ -33,6 +33,17 @@ if [ -f qa/legible.mjs ]; then
 else
   echo "FAIL qa/legible.mjs مش موجود"; FAIL=1
 fi
+echo "== 5) يتقال مرة واحدة (كل ميكانيكا سطر واحد في الدور)"
+if [ -f qa/teach.mjs ]; then
+  DIR2=$(cd "$(dirname "$FILE")" && pwd); BASE2=$(basename "$FILE")
+  PORT2=$((8800 + RANDOM % 400))
+  python3 -m http.server $PORT2 --directory "$DIR2" >/dev/null 2>&1 & SRV2=$!
+  for i in $(seq 1 25); do (exec 3<>/dev/tcp/127.0.0.1/$PORT2) 2>/dev/null && break; sleep 0.3; done
+  node qa/teach.mjs "http://localhost:$PORT2/$BASE2" || FAIL=1
+  kill $SRV2 2>/dev/null
+else
+  echo "FAIL qa/teach.mjs مش موجود"; FAIL=1
+fi
 if [ "$FAIL" != "0" ]; then echo "RESULT FAIL"; exit 1; fi
 echo "RESULT OK"
 exit 0
