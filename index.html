@@ -86,6 +86,8 @@ h3{font-size:16px;font-weight:700;color:#cfd6e6}
 #crosshair .ch{position:absolute;background:#ff5b4d;box-shadow:0 0 6px rgba(255,80,60,.9)}
 #hitmark{position:absolute;top:50%;left:50%;width:34px;height:34px;margin:-17px 0 0 -17px;opacity:0}
 #hitmark.on{animation:hm .22s ease-out}
+#hitmark.head svg{filter:drop-shadow(0 0 6px #ff4a2c)}
+#hitmark.kill svg{stroke:#ff2d1e;stroke-width:3.6;transform:scale(1.3);filter:drop-shadow(0 0 8px rgba(255,45,30,.95))}
 #dmgdir{position:absolute;top:50%;left:50%;width:0;height:0;opacity:0;pointer-events:none}
 #dmgdir svg{position:absolute;left:-120px;top:-150px;overflow:visible;filter:drop-shadow(0 0 7px rgba(255,64,44,.95))}
 #dmgdir.on{animation:dd .55s ease-out}
@@ -1576,7 +1578,14 @@ function updateHpHUD(){
   if(f.className!==cls) f.className=cls;
   qs('#hpNum').textContent=arNum(Math.ceil(P.hp));
 }
-function hitmark(head){ var h=qs('#hitmark'); if(head)h.style.filter='drop-shadow(0 0 6px #ff4a2c)'; else h.style.filter=''; h.classList.remove('on'); void h.offsetWidth; h.classList.add('on'); }
+function hitmark(kind){
+  // kind: 'kill' (أحمر وأكبر) أو 'head' (هالة) أو 'body' (أبيض عادي)
+  var h=qs('#hitmark');
+  h.classList.remove('on'); h.classList.remove('kill'); h.classList.remove('head');
+  if(kind==='kill')h.classList.add('kill'); else if(kind==='head')h.classList.add('head');
+  void h.offsetWidth; h.classList.add('on');
+  window.__HITMARK=kind||'body';
+}
 function hurtFlash(amount){
   game.hurtFlash=Math.min(1,(game.hurtFlash||0)+amount);
   // الفلاش بيقوّى ويطول مع حجم الضربة، وبيدخل فورًا (قبل كده كان fade .25s والفلاش كله 260ms فمكانش بيوصل لظهور كامل)
@@ -1922,8 +1931,8 @@ function damageZombie(z,dmg,dir,point,head){
   if(z.dead)return;
   z.hp-=dmg;
   spawnBlood(point?point.x:z.pos.x,point?point.y:z.pos.y+1.1,z.pos.z,head?14:6);
-  hitmark(head);
   if(dir){ z.knock.x+=dir.x*0.7; z.knock.z+=dir.z*0.7; }
+  hitmark(z.hp<=0?'kill':(head?'head':'body'));
   if(z.hp<=0){ killZombie(z); }
   else{
     z.stagger=z.isBoss?0.05:0.16;
@@ -3347,7 +3356,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v75-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v76-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
