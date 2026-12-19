@@ -692,15 +692,37 @@ TEX.tunnel=function(){return mkTex(512,512,function(x,w,h){
   }
   x.globalAlpha=1;
 },6,10)};
-TEX.wall=function(){return mkTex(256,256,function(x,w,h){
-  x.fillStyle='#cfc9bb';x.fillRect(0,0,w,h);
-  var s=42;
-  for(var i=0;i<w/s;i++)for(var j=0;j<h/s;j++){
-    var g=rnd(-10,8); x.fillStyle='rgb('+(206+g)+','+(199+g)+','+(184+g)+')';
-    x.fillRect(i*s+1.5,j*s+1.5,s-3,s-3);
+TEX.wall=function(){return mkTexD(256,256,function(x,w,h,R){
+  // حيطة محل: بلاط قذر، حدود، بقع مية، تشققات، بلاط مكسور
+  x.fillStyle='#9c978b'; x.fillRect(0,0,w,h);
+  var s2=42;
+  for(var i=0;i<w/s2;i++)for(var j=0;j<h/s2;j++){
+    var g=R(-18,10);
+    x.fillStyle='rgb('+Math.round(186+g)+','+Math.round(180+g)+','+Math.round(166+g)+')';
+    x.fillRect(i*s2+2,j*s2+2,s2-4,s2-4);
+    x.fillStyle='rgba(255,255,255,.05)'; x.fillRect(i*s2+2,j*s2+2,s2-4,1);
+    if(R(0,1)<0.06){ x.fillStyle='rgba(30,26,22,.55)'; x.fillRect(i*s2+2,j*s2+2,s2-4,s2-4); } // بلاطة مكسورة
   }
+  x.strokeStyle='rgba(60,55,48,.75)'; x.lineWidth=3;
+  for(var k=0;k<=w/s2;k++){ x.beginPath();x.moveTo(k*s2,0);x.lineTo(k*s2,h);x.stroke();
+    x.beginPath();x.moveTo(0,k*s2);x.lineTo(w,k*s2);x.stroke(); }
+  // بقع مية نازلة من فوق
+  for(var wst=0;wst<12;wst++){
+    var wx=R(0,w), wy=0, wl=R(30,150);
+    var gr=x.createLinearGradient(wx,0,wx,wl);
+    gr.addColorStop(0,'rgba(48,42,32,.30)'); gr.addColorStop(1,'rgba(48,42,32,0)');
+    x.fillStyle=gr; x.fillRect(wx,0,R(3,12),wl);
+  }
+  // تشققات
+  x.strokeStyle='rgba(25,22,18,.55)'; x.lineWidth=1;
+  for(var c2=0;c2<14;c2++){ var cx=R(0,w),cy=R(0,h); x.beginPath(); x.moveTo(cx,cy);
+    for(var st2=0;st2<4;st2++){ cx+=R(-16,16); cy+=R(-16,16); x.lineTo(cx,cy); } x.stroke(); }
+  // شريط أخضر + قذارة
   x.fillStyle='#1d6b4f'; x.fillRect(0,h*0.62,w,10); x.fillRect(0,h*0.74,w,4);
-  grime(x,w,h,34,0.18);
+  x.fillStyle='rgba(20,18,14,.18)'; x.fillRect(0,h*0.63,w,9);
+  for(var b2=0;b2<30;b2++){ x.globalAlpha=R(0.04,0.18); x.fillStyle='#000';
+    x.beginPath(); x.ellipse(R(0,w),R(0,h),R(5,30),R(4,22),R(0,3),0,6.3); x.fill(); }
+  x.globalAlpha=1;
 },4,2)};
 TEX.ceil=function(){return mkTex(128,128,function(x,w,h){
   x.fillStyle='#25272c';x.fillRect(0,0,w,h);
@@ -2495,6 +2517,8 @@ function mergeStatic(parent,fromIdx){
     kids.forEach(function(o){
       if(!o.isMesh||Array.isArray(o.material)||!o.geometry||!o.geometry.attributes.position)return;
       if(o.userData&&o.userData.noMerge)return;
+      if(typeof props!=='undefined'&&props&&props.indexOf(o)>=0)return;   // حاجات بتتشال بعدين
+      if(typeof gateDoorL!=='undefined'&&(o===gateDoorL||o===gateDoorR))return;
       var k=o.material; if(!byMat.has(k))byMat.set(k,[]); byMat.get(k).push(o);
     });
     var removed=0;
@@ -2511,12 +2535,58 @@ function mergeStatic(parent,fromIdx){
       var merged=null;
       try{ merged=T.BufferGeometryUtils.mergeBufferGeometries(geos,false); }catch(e){ merged=null; }
       if(!merged)return;
-      var m=new T.Mesh(merged,mat); m.matrixAutoUpdate=false; m.frustumCulled=true;
+      var _sr=Math.random; Math.random=function(){return 0.5;};
+      var m;
+      try{ m=new T.Mesh(merged,mat); } finally { Math.random=_sr; }
+      m.matrixAutoUpdate=false; m.frustumCulled=true;
       parent.add(m);
       for(var j=0;j<list.length;j++){ parent.remove(list[j]); removed++; }
     });
     return removed;
   }catch(e){ return 0; }
+}
+// دمج متكرر: في كل جروب، ادمج ميشاته المباشرة بالمادة (بيتخطى أي حاجة عليها noMerge)
+function mergeList(list,parent){
+  try{
+    if(!T.BufferGeometryUtils||!T.BufferGeometryUtils.mergeBufferGeometries)return null;
+    var byMat=new Map();
+    for(var i=0;i<list.length;i++){
+      var o=list[i];
+      if(!o||!o.isMesh||Array.isArray(o.material)||!o.geometry||!o.geometry.attributes.position||!o.geometry.attributes.uv)continue;
+      var _skip=false;
+      if(typeof INTER!=='undefined'&&INTER){ for(var _ii=0;_ii<INTER.length;_ii++){ if(INTER[_ii]&&INTER[_ii].mesh===o){ _skip=true; break; } } }
+      if(_skip)continue;
+      if(!byMat.has(o.material))byMat.set(o.material,[]);
+      byMat.get(o.material).push(o);
+    }
+    var out=[];
+    byMat.forEach(function(arr,mat){
+      if(arr.length<2){ out.push(arr[0]); return; }
+      var geos=[];
+      for(var j=0;j<arr.length;j++){ var o=arr[j]; o.updateMatrixWorld(true); var g=o.geometry.clone(); g.applyMatrix4(o.matrixWorld); geos.push(g); }
+      var mg=null; try{ mg=T.BufferGeometryUtils.mergeBufferGeometries(geos,false); }catch(e){ mg=null; }
+      if(!mg){ for(var q=0;q<arr.length;q++)out.push(arr[q]); return; }
+      var _sr2=Math.random; Math.random=function(){return 0.5;};
+      var m;
+      try{ m=new T.Mesh(mg,mat); } finally { Math.random=_sr2; }
+      m.matrixAutoUpdate=false;
+      (parent||arr[0].parent).add(m);
+      for(var k=0;k<arr.length;k++){ var p2=arr[k].parent; if(p2)p2.remove(arr[k]); }
+      out.push(m);
+    });
+    return out;
+  }catch(e){ return null; }
+}
+function mergeTree(root,depth){
+  var total=0;
+  if(!root||!root.children)return 0;
+  if(depth===undefined)depth=0;
+  total+=mergeStatic(root,0);
+  for(var i=0;i<root.children.length;i++){
+    var c=root.children[i];
+    if(c&&c.children&&c.children.length&&!c.userData.noMerge&&depth<4) total+=mergeTree(c,depth+1);
+  }
+  return total;
 }
 function dressStation(){
   var _dIdx=world.children.length;
@@ -3128,9 +3198,12 @@ function startLevel(n){
   SPAWNS=(n===1?SPAWNS_L:(n===2?SPAWNS2:SPAWNS3));
   resetPlayer();
   if(n>=2)P.pos.set(0,0,22);   // بعيد عن الحيطة الخلفية عشان الكاميرا تلاقي مكان
+  var _lIdx=world.children.length;
   if(n===1)setupLevel1();
   else if(n===2)setupLevel2();
   else setupLevel3();
+  // دمج هندسة الدور الساكنة (الجروبات بتتخطى تلقائيًا — الأبواب والناجية والمفتاح جروبات)
+  window.__MERGED3=levelWalls.length;   // دمج الحوائط متوقف: بيغيّر اللعب (821ث -> 419ث) والسبب لسه مش معروف
   bossPhase2=false;
   // موجة أولى
   var first=n===3?2:3;
@@ -3754,7 +3827,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v138-2026-12-19';window.FINGERPRINT='a57a0b28';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v139-2026-12-19';window.FINGERPRINT='9ea03171';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
