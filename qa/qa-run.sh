@@ -14,10 +14,11 @@ else
   echo "SKIP مفيش .git هنا"
 fi
 echo "== 2) الختم (الهاش على المحتوى وفيه أصفار لازم يساوي الختم المكتوب)"
-if [ -f qa/tools/stamp.mjs ]; then
-  node qa/tools/stamp.mjs --check "$FILE" || FAIL=1
+ST=qa/stamp.mjs; [ -f "$ST" ] || ST=qa/tools/stamp.mjs
+if [ -f "$ST" ]; then
+  node "$ST" --check "$FILE" || FAIL=1
 else
-  echo "FAIL qa/tools/stamp.mjs مش موجود"; FAIL=1
+  echo "FAIL stamp.mjs مش موجود"; FAIL=1
 fi
 echo "== 3) البيلد لازم يكون مكتوب في الملف"
 grep -q "window.BUILD='v" "$FILE" || { echo "FAIL مفيش BUILD"; FAIL=1; }
