@@ -1027,7 +1027,7 @@ function buildStation(){
   }
   // كراسي
   [-12,0,12].forEach(function(z){
-    [-6.4,6.4].forEach(function(x){
+    [6.85].forEach(function(x){
       // كرسي انتظار: مقعد أعمق، ظهر متصل، و٤ رجلين واصلين للأرض
       box(2.4,0.10,0.74,x,0.46,z,MAT.seat,{col:true,low:true});
       box(2.4,0.44,0.07,x,0.70,z+0.34,MAT.seat);
@@ -1054,6 +1054,8 @@ function buildStation(){
     });
     wallTex.wrapS=wallTex.wrapT=T.RepeatWrapping; wallTex.repeat.set(8,1);
     var wallMat=new T.MeshLambertMaterial({map:wallTex});
+    var pw=new T.Mesh(new T.PlaneGeometry(62,ST.H),wallMat);
+    pw.rotation.y=-Math.PI/2; pw.position.set(7.45,ST.H/2,0); world.add(pw);
     [-9.04,9.04].forEach(function(x){
       var wl=new T.Mesh(new T.PlaneGeometry(62,ST.H),wallMat);
       wl.rotation.y=x<0?Math.PI/2:-Math.PI/2; wl.position.set(x,ST.H/2,0); world.add(wl);
@@ -1093,7 +1095,7 @@ function buildStation(){
       });
     });
     [-20,-8,4,16].forEach(function(z,i){
-      var side=(i%2)?1:-1, x=side*8.98;
+      var side=1, x=7.42;
       var fr=new T.Mesh(new T.BoxGeometry(0.10,1.72,2.42),MAT.dark); fr.position.set(x,2.45,z); world.add(fr);
       var ad=new T.Mesh(new T.PlaneGeometry(2.2,1.5),new T.MeshBasicMaterial({map:adTex}));
       ad.position.set(x-side*0.07,2.45,z); ad.rotation.y=side<0?-Math.PI/2:Math.PI/2; world.add(ad);
@@ -1114,6 +1116,11 @@ function buildStation(){
       var pp=new T.Mesh(new T.PlaneGeometry(0.3,0.4),new T.MeshLambertMaterial({color:0xd8d4c8}));
       pp.rotation.x=-Math.PI/2; pp.rotation.z=0.6; pp.position.set(p[0],0.014,p[1]); world.add(pp);
     });
+    [-24,-12,0,12,24].forEach(function(z){
+      var wl2=new T.PointLight(0xffe8c8,1.5,11,2); wl2.position.set(6.2,3.1,z); scene.add(wl2);
+      var fx=new T.Mesh(new T.BoxGeometry(0.5,0.1,0.18),new T.MeshBasicMaterial({color:0xffe8c8}));
+      fx.position.set(7.3,3.35,z); world.add(fx);
+    });
     [[6.9,-6],[-6.9,16]].forEach(function(p){
       var bin=new T.Mesh(new T.CylinderGeometry(0.32,0.28,0.9,10),new T.MeshLambertMaterial({color:0x3c4450}));
       bin.position.set(p[0],0.45,p[1]); world.add(bin);
@@ -1130,9 +1137,9 @@ function buildStation(){
     var lk=new T.MeshLambertMaterial({color:0x8f979f,map:MTEX,bumpMap:MTEX,bumpScale:0.5});
     var lkDark=new T.MeshLambertMaterial({color:0x2b3038});
     for(var lz=4;lz<=10.4;lz+=1.2){
-      box(0.55,1.9,1.1,6.15,0.95,lz,lk);
-      box(0.10,0.06,0.06,5.86,1.25,lz-0.28,lkDark);   // مقبض
-      box(0.02,0.10,0.34,5.87,1.62,lz+0.12,lkDark);   // لوحة رقم
+      box(0.55,1.9,1.1,7.05,0.95,lz,lk);
+      box(0.10,0.06,0.06,6.76,1.25,lz-0.28,lkDark);   // مقبض
+      box(0.02,0.10,0.34,6.77,1.62,lz+0.12,lkDark);   // لوحة رقم
     }
     box(0.6,0.10,7.4,6.15,1.95,7.2,MAT.dark);
     // وحدة تحكم/شاشة صغيرة على الحيطة الغربية
@@ -3217,7 +3224,7 @@ function clearLevel(){
 function resetPlayer(){
   P.pos.set(0,0,26); P.yaw=0; P.vy=0; P.hp=P.maxHp; P.dead=false; P.med=2;
   P.maxHp=100+save.up.hp*20; P.hp=P.maxHp;
-  cam.yaw=0; cam.pitch=-0.22;   // ميل أوسع لتحت: اللافتات المعلقة تطلع من حزام الـHUD
+  cam.yaw=-0.15; cam.pitch=-0.22;   // ميل أوسع لتحت: اللافتات المعلقة تطلع من حزام الـHUD
   playerH.g.rotation.x=0;
   W.cur='pistol'; W.reloading=false; W.next=0;
   for(var k in W.ammo)W.ammo[k]=magSize(k);
@@ -4270,7 +4277,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v180-2026-12-19';window.FINGERPRINT='ae34f35e';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v181-2026-12-19';window.FINGERPRINT='ba2100c7';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   zset:function(i,state,x,zz,yaw){ var o=Z[i]; if(!o)return null; if(state)o.state=state; if(typeof x==='number')o.pos.x=x; if(typeof zz==='number')o.pos.z=zz; if(typeof yaw==='number')o.h.g.rotation.y=yaw; return o.state; },
