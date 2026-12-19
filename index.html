@@ -77,6 +77,10 @@ h3{font-size:16px;font-weight:700;color:#cfd6e6}
 #moneyBox{font-size:14px;font-weight:900;color:#8a7434;white-space:nowrap;display:flex;align-items:center;gap:5px}
 #btnPause{pointer-events:auto;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;
   background:rgba(8,10,15,.66);border:1px solid rgba(255,255,255,.12);color:#e9edf5}
+#btnUp{pointer-events:auto;height:40px;min-width:68px;padding:0 9px;display:none;align-items:center;justify-content:center;gap:5px;border-radius:12px;white-space:nowrap;
+  background:rgba(8,10,15,.66);border:1px solid rgba(242,193,78,.55);color:#f2c14e;font:inherit;font-size:15px;font-weight:700}
+#btnUp.off{border-color:rgba(255,255,255,.12);color:#7d8494}
+#btnUp svg{flex:0 0 auto}
 #objWrap{position:absolute;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;
   width:min(92%,420px);text-align:center}
 #objTxt{display:inline-block;background:rgba(6,8,12,.95);border:1px solid rgba(255,255,255,.10);border-radius:12px;
@@ -192,6 +196,7 @@ h3{font-size:16px;font-weight:700;color:#cfd6e6}
     </div>
     <div class="hbox" id="moneyBox"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f2c14e" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h5M9.5 14.5h5"/></svg><span id="moneyTxt">0</span></div>
     <div class="hbox" id="ammoBox"><span id="weaponName">مسدس</span><span id="ammoTxt">12 / 12</span></div>
+    <button id="btnUp" aria-label="ترقية الضرر"><svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M14 3l7 7-9 4-2-2z" fill="currentColor" stroke="none"/><path d="M4 20l7-7"/></svg><span id="upTxt">120</span></button>
     <button id="btnPause" aria-label="إيقاف"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
   </div>
   <div id="objWrap"><span id="objTxt">—</span>
@@ -1352,7 +1357,7 @@ var WEAPONS={
 };
 var W={cur:'pistol',ammo:{pistol:12,shotgun:6,smg:30},next:0,reloading:false,reloadEnd:0};
 function magSize(k){ return WEAPONS[k].mag+(k==='pistol'?save.up.mag*2:save.up.mag*3); }
-function dmgMul(){ return 1+save.up.dmg*0.12; }
+function dmgMul(){ return 1+save.up.dmg*0.20; }
 function reloadTime(k){ return WEAPONS[k].reload*(1-save.up.rel*0.08); }
 function ownedWeapons(){ var a=['pistol']; if(save.weapons.shotgun)a.push('shotgun'); if(save.weapons.smg)a.push('smg'); return a; }
 function switchWeapon(dir){
@@ -1642,7 +1647,30 @@ function setObjective(txt,target){
   // الهدف بيظهر كامل ٦ ثواني بعدين يتصغّر لسطر واحد — الشاشة ترجع للمشهد، والمعلومة تفضل موجودة
   t.classList.remove('compact'); game.objFullT=6;
 }
-function updateMoneyHUD(){ qs('#moneyTxt').textContent=arNum(Math.round(game.money)); }
+function updateMoneyHUD(){ qs('#moneyTxt').textContent=arNum(Math.round(game.money)); updateUpHUD(); }
+/* ترقية الضرر بضغطة واحدة وسط اللعب — من غير وقفة */
+function upDmgDef(){ for(var i=0;i<UPG.length;i++)if(UPG[i].k==='dmg')return UPG[i]; return null; }
+function upDmgPrice(){ var u=upDmgDef(); return u?Math.round(u.base*(save.up.dmg+1)*(1+save.up.dmg*0.15)):0; }
+function upDmgMaxed(){ var u=upDmgDef(); return u?save.up.dmg>=u.max:true; }
+var _upLast='';
+function updateUpHUD(){
+  var b=qs('#btnUp'); if(!b)return;
+  var maxed=upDmgMaxed(), price=upDmgPrice(), poor=game.money<price;
+  var st=(game.state==='playing'?'1':'0')+'|'+price+'|'+(maxed?'M':'')+(poor?'P':'');
+  if(st===_upLast)return; _upLast=st;
+  b.style.display=(game.state==='playing')?'flex':'none';
+  qs('#upTxt').textContent=maxed?'تم':arNum(price);
+  if(maxed||poor)b.classList.add('off'); else b.classList.remove('off');
+}
+function buyDmgNow(){
+  if(game.state!=='playing'||upDmgMaxed())return false;
+  var price=upDmgPrice();
+  if(game.money<price)return false;
+  game.money-=price; save.up.dmg++; save.money=game.money; persist();
+  A.ui(); toast('قوة السلاح · مستوى '+arNum(save.up.dmg)+' · +٢٠٪',1400);
+  updateMoneyHUD();
+  return true;
+}
 function updateAmmoHUD(){
   var w=WEAPONS[W.cur], mag=magSize(W.cur), a=W.ammo[W.cur];
   qs('#weaponName').textContent=w.name;
@@ -2978,7 +3006,7 @@ function startLevel(n){
   try{ addContacts(); }catch(e){}
   game.state='playing';
   hide('#introScreen'); hide('#shopScreen'); hide('#menu'); hide('#overScreen'); hide('#winScreen'); hide('#pauseScreen');
-  qs('#hud').classList.add('on'); qs('#touch').classList.add('on');
+  qs('#hud').classList.add('on'); qs('#touch').classList.add('on'); _upLast=''; updateUpHUD();
   qs('#crosshair').classList.remove('on'); qs('#crosshair').classList.remove('hip');
   updateMoneyHUD(); updateAmmoHUD(); updateHpHUD();
   A.resume(); A.music();
@@ -3161,7 +3189,7 @@ function fmtTime(s){ var m=Math.floor(s/60), ss=Math.floor(s%60); return m+':'+(
    المتجر بين الأدوار
 ================================================================== */
 var UPG=[
-  {k:'dmg',name:'قوة السلاح',desc:'<span dir="ltr">+١٢٪</span> ضرر لكل مستوى',max:6,base:120,icon:'<path d="M4 20l7-7M14 3l7 7-9 4-2-2z"/>'},
+  {k:'dmg',name:'قوة السلاح',desc:'<span dir="ltr">+٢٠٪</span> ضرر لكل مستوى',max:5,base:120,icon:'<path d="M4 20l7-7M14 3l7 7-9 4-2-2z"/>'},
   {k:'mag',name:'حجم المخزن',desc:'<span dir="ltr">+٢</span> طلقة في المسدس و<span dir="ltr">+٣</span> في غيره',max:5,base:110,icon:'<rect x="5" y="9" width="14" height="10" rx="2"/><path d="M8 9V6h8v3"/>'},
   {k:'hp',name:'الصحة القصوى',desc:'<span dir="ltr">+٢٠</span> صحة',max:5,base:140,icon:'<path d="M12 20s-7-4.5-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.5-7 9-7 9z"/>'},
   {k:'rel',name:'سرعة التعبئة',desc:'<span dir="ltr">-٨٪</span> وقت التعبئة',max:4,base:100,icon:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/>'}
@@ -3213,6 +3241,7 @@ function renderShop(){
     });
   });
 }
+qs('#btnUp').addEventListener('pointerdown',function(e){ e.preventDefault(); e.stopPropagation(); buyDmgNow(); });
 
 /* ==================================================================
    الشاشات
@@ -3554,7 +3583,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v128-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v129-2026-12-19';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   rinfo:function(){ return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}; },
@@ -3583,7 +3612,7 @@ window.__LT={
     gateOpen:gateOpen,panels:game.panels,freed:survivor?survivor.freed:false,kills:game.kills}; },
   upinfo:function(){ var u=null; for(var i=0;i<UPG.length;i++) if(UPG[i].k==='dmg') u=UPG[i];
       var lv=save.up.dmg, price=Math.round(u.base*(lv+1)*(1+lv*0.15));
-      return {dmgLv:lv, dmgPrice:price, money:Math.round(game.money), dmgMul:Math.round((1+lv*0.12)*100)/100}; },
+      return {dmgLv:lv, dmgPrice:price, money:Math.round(game.money), dmgMul:Math.round((1+lv*0.20)*100)/100}; },
   tp:function(x,z){ P.pos.x=x; P.pos.z=z; },
   yaw:function(y){ cam.yaw=y; },
   pitch:function(p){ cam.pitch=p; },
