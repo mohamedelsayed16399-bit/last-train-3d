@@ -13,6 +13,7 @@ const URL = process.argv[2];
 if (!URL) { console.error('usage: node qa/legible.mjs <url> [--neg] [--neg-contrast]'); process.exit(2); }
 const NEG = process.argv.includes('--neg');
 const NEGC = process.argv.includes('--neg-contrast');
+const NEGCUT = process.argv.includes('--neg-cut'); // كونترول: نضيّق صندوق الهدف عمدًا — لازم يمسك قطع
 const MIN_TEXT = 11, MIN_GAP = 6, MIN_CONTRAST = 4.5;
 const DSF = 2;
 
@@ -43,6 +44,7 @@ await page.waitForFunction(()=>{const m=document.getElementById('moneyBox'); if(
 await new Promise(r=>setTimeout(r,2500));
 if (NEG) await page.addStyleTag({content:'#moneyBox{position:fixed!important;left:6px!important;bottom:6px!important;width:140px!important;height:70px!important;z-index:99999!important;display:block!important;opacity:1!important}'});
 if (NEGC) await page.addStyleTag({content:'#moneyBox .hlbl{color:#3a3a3a!important}'});
+if (NEGCUT) await page.addStyleTag({content:'#objTxt{max-width:70px!important;overflow:hidden!important}'});
 
 // ١) النصوص + ٢) المسافات
 const geo = await page.evaluate((MIN_TEXT, MIN_GAP)=>{
@@ -56,7 +58,8 @@ const geo = await page.evaluate((MIN_TEXT, MIN_GAP)=>{
     const cs=getComputedStyle(e); const r=rect(e);
     let op=1,n=e; while(n&&n!==document.body){op*=parseFloat(getComputedStyle(n).opacity);n=n.parentElement;}
     e.dataset.lgid=String(i);
-    texts.push({id:i, el:lab(e), txt:e.textContent.trim().slice(0,16), fs:parseFloat(cs.fontSize),
+    texts.push({id:i, el:lab(e), txt:e.textContent.trim().slice(0,16), full:e.textContent.trim(),
+      cut:(e.scrollWidth>e.clientWidth+Math.max(3,0.45*parseFloat(cs.fontSize)))||(e.scrollHeight>e.clientHeight+Math.max(3,0.45*parseFloat(cs.fontSize))), fs:parseFloat(cs.fontSize),
       color:cs.color, opacity:+op.toFixed(3), rect:[+r.x.toFixed(1),+r.y.toFixed(1),+r.w.toFixed(1),+r.h.toFixed(1)]});
     i++; });
   const hudIds=['hpWrap','moneyBox','ammoBox','btnUp','btnPause','objWrap','mini','crosshair','toast'];
@@ -69,7 +72,14 @@ const geo = await page.evaluate((MIN_TEXT, MIN_GAP)=>{
     return ovl?-Math.round(Math.min(a.r2,b.r2)-Math.max(a.x,b.x)):Math.round(Math.hypot(dx,dy)); };
   const pairs=[]; hud.forEach(h=>touch.forEach(t=>pairs.push({hud:h.id,touch:t.id,gap:gap(h.rect,t.rect)})));
   pairs.sort((p,q)=>p.gap-q.gap);
-  return {texts, small:texts.filter(t=>t.fs<MIN_TEXT), tight:pairs.filter(p=>p.gap<MIN_GAP), worst:pairs.slice(0,3), vw:innerWidth};
+  // النص المضغوط (بعد ٦ ثواني) هو اللي اللاعب بيشوفه أغلب الدور — نقيسه كمان
+  var objC=null; var oe=document.getElementById('objTxt');
+  if(oe){ var had=oe.classList.contains('compact'); oe.classList.add('compact'); void oe.offsetHeight;
+    objC={txt:oe.textContent.trim(), sw:oe.scrollWidth, cw:oe.clientWidth, sh:oe.scrollHeight, ch:oe.clientHeight,
+      cut:(oe.scrollWidth>oe.clientWidth+Math.max(3,0.45*parseFloat(getComputedStyle(oe).fontSize)))||(oe.scrollHeight>oe.clientHeight+Math.max(3,0.45*parseFloat(getComputedStyle(oe).fontSize)))};
+    if(!had) oe.classList.remove('compact'); }
+  return {texts, small:texts.filter(t=>t.fs<MIN_TEXT), tight:pairs.filter(p=>p.gap<MIN_GAP), worst:pairs.slice(0,3), vw:innerWidth,
+    cut:texts.filter(t=>t.cut).map(t=>({el:t.el,txt:t.full,rect:t.rect})), objCompact:objC};
 }, MIN_TEXT, MIN_GAP);
 
 // ٣) التباين: نخفي لون النص، نصوّر، ونقيس الخلفية المحلية بالبكسل، وبعدين نرجّع اللون
@@ -98,9 +108,10 @@ const contrast = geo.texts.map(t=>{
   return {el:t.el, txt:t.txt, fs:t.fs, color:t.color, opacity:t.opacity, bg:back, fg:fg.map(v=>Math.round(v)), ratio:+ratio(fg,back).toFixed(2)};
 });
 const lowContrast = contrast.filter(c=>c.ratio < MIN_CONTRAST);
-const ok = geo.small.length===0 && geo.tight.length===0 && lowContrast.length===0;
-console.log(JSON.stringify({ url:URL, neg:NEG, negContrast:NEGC, viewport:geo.vw, texts:geo.texts.length,
+const ok = geo.small.length===0 && geo.tight.length===0 && lowContrast.length===0
+  && geo.cut.length===0 && !(geo.objCompact&&geo.objCompact.cut);
+console.log(JSON.stringify({ url:URL, neg:NEG, negContrast:NEGC, negCut:NEGCUT, viewport:geo.vw, texts:geo.texts.length,
   minFont:Math.min(...geo.texts.map(t=>t.fs)), smallText:geo.small, tightPairs:geo.tight, closest:geo.worst,
-  minContrast:Math.min(...contrast.map(c=>c.ratio)), lowContrast, contrast,
+  minContrast:Math.min(...contrast.map(c=>c.ratio)), lowContrast, cut:geo.cut, objCompact:geo.objCompact, contrast,
   result: ok?'OK':'FAIL' }));
 process.exit(ok?0:1);
