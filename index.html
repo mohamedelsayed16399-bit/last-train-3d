@@ -56,7 +56,7 @@ h3{font-size:16px;font-weight:700;color:#cfd6e6}
 .diffCard p{font-size:12px;color:#96a0b6;margin-top:3px;line-height:1.6}
 
 /* ---------- HUD ---------- */
-#hud{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0}
+#hud{position:fixed;inset:0;z-index:30;pointer-events:none;opacity:0}
 #hud.on{opacity:1}
 #topbar{position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:8px;align-items:flex-start}
 .hbox{background:rgba(8,10,15,.82);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:7px 10px}
@@ -140,7 +140,7 @@ h3{font-size:16px;font-weight:700;color:#cfd6e6}
   opacity:0;transition:opacity .25s;white-space:normal}
 #toast.on{opacity:1}
 #mini{position:absolute;top:calc(120px + env(safe-area-inset-top));left:8px;width:128px;height:128px;border-radius:10px;background:rgba(4,8,12,.62);border:1px solid rgba(120,190,170,.28);opacity:.92}
-#fpsTxt{position:absolute;bottom:calc(4px + env(safe-area-inset-bottom));left:8px;font-size:10px;color:#5d6678;font-family:monospace;display:none}
+#fpsTxt{position:absolute;bottom:calc(4px + env(safe-area-inset-bottom));left:8px;font-size:12px;color:#cfd8e6;background:rgba(6,10,14,.72);padding:3px 7px;border-radius:5px;font-family:monospace;display:none}
 /* ٣٦٠: الهدف يقف قبل الميني ماب (القاعدة دي بعد القواعد الأساسية عشان تكسب) */
 @media (max-width:400px){
   #objWrap{top:calc(70px + env(safe-area-inset-top));max-width:calc(100% - 20px)}
@@ -148,6 +148,7 @@ h3{font-size:16px;font-weight:700;color:#cfd6e6}
   #mini{top:calc(170px + env(safe-area-inset-top))}
 }
 #fpsTxt.dbg{display:block}
+#perfLine{font-family:monospace;font-size:12px;line-height:1.5;color:#cfd8e6;background:rgba(6,10,14,.6);border-radius:6px;padding:6px 8px;margin:8px 0 12px;direction:ltr;text-align:center}
 
 /* ---------- touch controls ---------- */
 #touch{position:fixed;inset:0;z-index:25;opacity:0;pointer-events:none;transition:opacity .3s}
@@ -342,6 +343,7 @@ h3{font-size:16px;font-weight:700;color:#cfd6e6}
   <div class="panel">
     <h2>وقفة</h2>
     <p class="sub" id="pauseInfo"></p>
+    <div id="perfLine" dir="ltr"></div>
     <button class="btn primary" id="btnResume">كمّل</button>
     <button class="btn ghost" id="btnQuit">القائمة الرئيسية</button>
     <button class="btn ghost" id="btnRestart">إعادة الدور</button>
@@ -1129,7 +1131,7 @@ function buildStation(){
       for(var cz=-27;cz<=27;cz+=3){ box(0.16,0.30,0.05,x,4.55,cz,ductD); }
     });
     [-24,-12,0,12,24].forEach(function(z){
-      var wl2=new T.PointLight(0xffe8c8,3.2,12,2); wl2.position.set(6.2,3.1,z); scene.add(wl2);
+      if(z===-12||z===12){ var wl2=new T.PointLight(0xffe8c8,5.4,22,2); wl2.position.set(6.2,3.1,z); scene.add(wl2); }
       var fx=new T.Mesh(new T.BoxGeometry(0.5,0.1,0.18),new T.MeshBasicMaterial({color:0xffe8c8}));
       fx.position.set(7.3,3.35,z); world.add(fx);
     });
@@ -1283,23 +1285,24 @@ function buildStation(){
     box(0.06,0.30,0.06,-1.2,ST.H-0.02,tz,MAT.dark);
     box(0.06,0.30,0.06, 1.2,ST.H-0.02,tz,MAT.dark);
     var gs=new T.Sprite(glowMat); gs.position.set(0,ST.H-0.32,tz); gs.scale.set(3.6,1.5,1); world.add(gs);
-    if(tz>-26){
+    // إضاءة السقف: ٣ لمبات بس بدل ٧ (كل لمبة = حساب إضاءة لكل بكسل على الموبايل)
+    if(tz===-18||tz===-2||tz===14){
       var dead=(Math.round((tz+26)/8)%3===1);
-      var pl=new T.PointLight(0xd6e6ff,dead?0.5:5.6,dead?9:18,1.35);
-      pl.position.set(0,ST.H-0.7,tz); scene.add(pl); lights.push(pl); flickerLights.push({l:pl,base:dead?0.5:5.6,ph:rnd(0,10),wild:dead});
+      var pl=new T.PointLight(0xd6e6ff,dead?0.9:8.2,dead?16:30,1.35);
+      pl.position.set(0,ST.H-0.7,tz); scene.add(pl); lights.push(pl); flickerLights.push({l:pl,base:dead?0.9:8.2,ph:rnd(0,10),wild:dead});
     }
   }
   // إضاءة طوارئ حمرا عند البوابة
   var red=new T.PointLight(0xff2a1a,1.1,16,2); red.position.set(0,3.6,-27); scene.add(red); lights.push(red); flickerLights.push({l:red,base:1.1,ph:3});
   // إضاءة عامة
-  AMB=new T.AmbientLight(0x3d4a6a,0.24); scene.add(AMB);
+  AMB=new T.AmbientLight(0x3d4a6a,0.34); scene.add(AMB);
 [[-5.5,3.0,6,0],[5.5,3.0,-10,2.4]].forEach(function(q){
   var rl=new T.PointLight(0xff1a10,2.2,14,2); rl.position.set(q[0],q[1],q[2]); scene.add(rl); flickerLights.push({l:rl,base:2.2,ph:q[3],slow:true});
   var lamp=new T.Mesh(new T.BoxGeometry(0.22,0.14,0.22),new T.MeshBasicMaterial({color:0xff3322})); lamp.position.set(q[0],q[1]+0.1,q[2]); world.add(lamp);
   var lg=new T.Sprite(new T.SpriteMaterial({map:TEX.glow(),color:0xff2a18,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:0.7})); lg.position.set(q[0],q[1]+0.1,q[2]); lg.scale.set(2.4,2.4,1); world.add(lg);
 });
 var exitL=new T.PointLight(0x4dff9a,1.0,9,2); exitL.position.set(0,3.0,-28.3); scene.add(exitL);
-  HEMI=new T.HemisphereLight(0x40567e,0x101318,HD?0.17:0.26); scene.add(HEMI);
+  HEMI=new T.HemisphereLight(0x40567e,0x101318,HD?0.24:0.36); scene.add(HEMI);
   if(HD&&AMB)AMB.intensity=0.16;
 
   // القطر الواقف على السكة الشمال
@@ -1373,8 +1376,10 @@ var exitL=new T.PointLight(0x4dff9a,1.0,9,2); exitL.position.set(0,3.0,-28.3); s
     // لمبة جوه العربية
     var lamp=new T.Mesh(new T.BoxGeometry(0.9,0.06,0.14),new T.MeshBasicMaterial({color:0xffe6b0}));
     lamp.rotation.x=Math.PI/2; lamp.position.set(cx,2.3,cz); world.add(lamp);
-    var il=new T.PointLight(0xffd9a0,0.55,7,2); il.position.set(cx,1.95,cz); scene.add(il);
-    lights.push(il); flickerLights.push({l:il,base:0.55,ph:2.2});
+    if((window.__KLAMP=(window.__KLAMP||0)+1)<=2){
+      var il=new T.PointLight(0xffd9a0,0.8,10,2); il.position.set(cx,1.95,cz); scene.add(il);
+      lights.push(il); flickerLights.push({l:il,base:0.8,ph:2.2});
+    }
     // عتبة الباب
     var step=new T.Mesh(new T.BoxGeometry(0.9,0.12,gap),new T.MeshLambertMaterial({color:0x6d727a}));
     step.position.set(cx+W/2-0.1,0.5,cz); world.add(step);
@@ -1793,10 +1798,10 @@ gun.scale.setScalar(1.35);
 playerH.armR.el.add(gun);
 var muzzle=new T.Mesh(new T.SphereGeometry(0.05,7,7),new T.MeshBasicMaterial({color:0xffd9a0}));
 muzzle.position.set(0,0,0.34); muzzle.visible=false; gun.add(muzzle);
-var muzzleLight=new T.PointLight(0xffb85a,0,9,2); muzzleLight.position.set(0,0,0.36); gun.add(muzzleLight);
+var muzzleLight=new T.PointLight(0xffb85a,0,9,2); muzzleLight.position.set(0,0,0.36); muzzleLight.visible=false; gun.add(muzzleLight);
 var flash=new T.SpotLight(0xffeac6,3.6,38,0.62,0.55,1.15);
 scene.add(flash); scene.add(flash.target);
-var fill=new T.PointLight(0x9db0cc,0.95,9,1.8); scene.add(fill);
+var fill=new T.PointLight(0x9db0cc,0.95,9,1.8); fill.visible=false; scene.add(fill);   // مقفول: مش محسوب في الشيدر
 var rim=new T.PointLight(0xb4c8ea,0.95,3.4,1.6); scene.add(rim);
 
 /* ---------- الأسلحة ---------- */
@@ -2451,10 +2456,10 @@ function startReload(){
   A.reload(); updateAmmoHUD();
 }
 function muzzleFlash(){
-  muzzle.visible=true; muzzleLight.intensity=14;
+  muzzle.visible=true; muzzleLight.visible=true; muzzleLight.intensity=14;
   muzzle.scale.setScalar(rnd(0.85,1.3));
   clearTimeout(muzzleFlash._t);
-  muzzleFlash._t=setTimeout(function(){muzzle.visible=false;muzzleLight.intensity=0;},70);
+  muzzleFlash._t=setTimeout(function(){muzzle.visible=false;muzzleLight.visible=false;muzzleLight.intensity=0;},70);
 }
 function findAimTarget(dir,origin,maxAngle){
   var best=null,bestA=maxAngle;
@@ -2912,9 +2917,9 @@ function addDetailProps(){
     po.position.set(p[0]-p[2]*0.04,1.9,p[1]); po.rotation.y=p[2]>0?-Math.PI/2:Math.PI/2; world.add(po);
   });
   // برك نور أقوى على الرصيف
-  [[-3.6,14,0xffd9a0,1.15],[3.6,-4,0xffd9a0,1.10],[-3.4,-18,0xffc890,1.05],[3.4,24,0xffd9a0,1.05],
-   [0,4,0xffd0a0,1.0],[0,-10,0xffd0a0,1.0],[-3.4,-4,0xffd9a0,0.95],[3.4,12,0xffd9a0,0.95]].forEach(function(l){
-    var pl=new T.PointLight(l[2],l[3],14,1.4); pl.position.set(l[0],3.4,l[1]); scene.add(pl); lights.push(pl);
+  // برك نور: ٢ بس بدل ٨ — كل لمبة بتتحسب لكل بكسل على الموبايل
+  [[-3.6,14,0xffd9a0,2.2],[3.4,-18,0xffc890,2.2]].forEach(function(l){
+    var pl=new T.PointLight(l[2],l[3],22,1.4); pl.position.set(l[0],3.4,l[1]); scene.add(pl); lights.push(pl);
     flickerLights.push({l:pl,base:l[3],ph:rnd(0,10)});
   });
 }
@@ -3936,6 +3941,7 @@ function togglePause(){
     game.state='paused';
     qs('#pauseInfo').textContent='الدور '+game.level+' · '+LEVELS[game.level-1].title+' · قتلت '+game.kills;
     show('#pauseScreen');
+    writePerfLine();
     qs('#touch').classList.remove('on');
   }else if(game.state==='paused'){
     game.state='playing';
@@ -4118,15 +4124,24 @@ function drawMini(){
 }
 function measurePerf(dt){
   if(window.__LT_NORENDER||window.__PAUSED||window.__SHOTS)return;
-  perf.acc+=dt; perf.frames++; if(DBG){ var _ms=dt*1000; perf.ms+=_ms; if(_ms>perf.msMax)perf.msMax=_ms; perf.n++; }
+  perf.acc+=dt; perf.frames++; var _ms=dt*1000; perf.ms+=_ms; if(_ms>perf.msMax)perf.msMax=_ms; perf.n++;
   if(perf.acc>=1){
     perf.fps=Math.round(perf.frames/perf.acc);
-    if(DBG){ qs('#fpsTxt').classList.add('dbg'); qs('#fpsTxt').textContent=perf.fps+' fps · Q'+QUALITY.level+' · '+(perf.n?Math.round(perf.ms/perf.n):0)+' ms/frame avg · '+Math.round(perf.msMax)+' ms worst · '+renderer.info.render.calls+' calls · '+Math.round(renderer.info.render.triangles/1000)+'k tri'; perf.ms=0; perf.msMax=0; perf.n=0; }
+    var _line=perf.fps+' fps · Q'+QUALITY.level+' · '+(perf.n?Math.round(perf.ms/perf.n):0)+' ms/frame · '+Math.round(perf.msMax)+' ms worst · '+renderer.info.render.calls+' calls · '+Math.round(renderer.info.render.triangles/1000)+'k tri';
+    perf.msAvg=(perf.n?Math.round(perf.ms/perf.n):0); perf.msPeak=Math.round(perf.msMax);
+    if(DBG){ qs('#fpsTxt').classList.add('dbg'); qs('#fpsTxt').textContent=_line; }
+    if(game.state==='paused') writePerfLine();
+    if(DBG||game.state==='paused'){ perf.ms=0; perf.msMax=0; perf.n=0; }
     perf.acc=0; perf.frames=0;
     perf.cool-=1;
     if(perf.fps<27&&QUALITY.level>0&&perf.cool<=0){ QUALITY.level--; applyQuality(); perf.cool=4; }
     else if(perf.fps>52&&QUALITY.level<2&&perf.cool<=0){ QUALITY.level++; applyQuality(); perf.cool=8; }
   }
+}
+function writePerfLine(){
+  var _pl=qs('#perfLine'); if(!_pl)return;
+  if(!perf.fps){ _pl.textContent='لسه مفيش قياس — سيبها شغالة ثانية كاملة'; return; }
+  _pl.textContent=perf.fps+' fps · Q'+QUALITY.level+' · '+(perf.msAvg||0)+' ms/frame · '+(perf.msPeak||0)+' ms worst · '+renderer.info.render.calls+' calls · '+Math.round(renderer.info.render.triangles/1000)+'k tri';
 }
 function applyQuality(){
   // الجودة بتغيّر الشكل بس — مش الصعوبة. zombieCap والضباب بيفضلوا زي ما المستوى ظبطهم.
@@ -4290,7 +4305,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v182-2026-12-19';window.FINGERPRINT='20edc94c';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v184-2026-12-20';window.FINGERPRINT='c99cf8ae';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   zset:function(i,state,x,zz,yaw){ var o=Z[i]; if(!o)return null; if(state)o.state=state; if(typeof x==='number')o.pos.x=x; if(typeof zz==='number')o.pos.z=zz; if(typeof yaw==='number')o.h.g.rotation.y=yaw; return o.state; },
@@ -4387,7 +4402,7 @@ window.__LT={
   guninfo:function(){ var v=new T.Vector3(); gun.getWorldPosition(v); var bb=new T.Box3().setFromObject(gun), sz=new T.Vector3(); bb.getSize(sz); var chain=[],o=gun,guard=0;
       while(o&&guard++<12){ chain.push(o.name||o.type); o=o.parent; }
       return {chain:chain, inScene:chain.indexOf('Scene')>-1, parent:gun.parent?(gun.parent.name||gun.parent.type):null, x:Math.round(v.x*10)/10,y:Math.round(v.y*10)/10,z:Math.round(v.z*10)/10, vis:gun.visible, size:[Math.round(sz.x*1000)/1000,Math.round(sz.y*1000)/1000,Math.round(sz.z*1000)/1000]}; },
-  flashhold:function(v,inten){ try{ clearTimeout(muzzleFlash._t); muzzle.visible=!!v; muzzleLight.intensity=v?(inten||muzzleLight.userData.base||3.4):0; }catch(e){} return muzzleLight.intensity; },
+  flashhold:function(v,inten){ try{ clearTimeout(muzzleFlash._t); muzzle.visible=!!v; muzzleLight.visible=!!v; muzzleLight.intensity=v?(inten||muzzleLight.userData.base||3.4):0; }catch(e){} return muzzleLight.intensity; },
   lum:function(x0,y0,x1,y1){ try{ var gl=renderer.getContext(); var w=renderer.domElement.width,h=renderer.domElement.height;
       var px=new Uint8Array(4); var sum=0,n=0;
       for(var yy=Math.floor(y0*h);yy<Math.floor(y1*h);yy+=6){ for(var xx=Math.floor(x0*w);xx<Math.floor(x1*w);xx+=6){
