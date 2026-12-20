@@ -2,11 +2,11 @@
 // node qa/inputlatch.mjs <url> [--control]
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
-const puppeteer = require('/home/sandbox/projects/last-train/node_modules/puppeteer-core');
+const puppeteer = require('./puppeteer-core');
 const URL = process.argv[2];
 if (!URL) { console.error('usage: node qa/inputlatch.mjs <url> [--control]'); process.exit(2); }
 const CONTROL = process.argv.includes('--control');
-const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome', headless:'new',
+const b = await puppeteer.launch({ executablePath:require('./puppeteer-core').chromePath(), headless:'new',
   args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--mute-audio'] });
 const page = await b.newPage();
 await page.setViewport({ width:360, height:740, deviceScaleFactor:2, isMobile:true, hasTouch:true });

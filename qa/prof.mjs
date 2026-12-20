@@ -2,12 +2,12 @@
 // node qa/prof.mjs <url> [--throttle 4] [--secs 12] [--ablate]
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
-const puppeteer = require('/home/sandbox/projects/last-train/node_modules/puppeteer-core');
+const puppeteer = require('./puppeteer-core');
 const URL = process.argv[2];
 if (!URL) { console.error('usage: node qa/prof.mjs <url> [--throttle 4] [--secs 12] [--ablate]'); process.exit(2); }
 const arg=(k,d)=>{const i=process.argv.indexOf(k);return i>0?Number(process.argv[i+1]):d;};
 const TH=arg('--throttle',4), SECS=arg('--secs',12), ABL=process.argv.includes('--ablate');
-const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome', headless:'new',
+const b = await puppeteer.launch({ executablePath:require('./puppeteer-core').chromePath(), headless:'new',
   args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--mute-audio'] });
 const page = await b.newPage();
 await page.setViewport({ width:360, height:800, deviceScaleFactor:2, isMobile:true, hasTouch:true });

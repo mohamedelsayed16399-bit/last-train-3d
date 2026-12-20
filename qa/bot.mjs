@@ -12,7 +12,7 @@ const BOTVER = createHash('sha1').update(readFileSync(new URL(import.meta.url)))
    No cheat hooks: killAll / tp are never used. Physics runs at a fixed
    1/30 s step through __LT.stepSim, the same update path the live loop uses.
    Rendering and game audio are off for speed; both are measured separately. */
-const puppeteer=require('puppeteer-core');
+const puppeteer=require('./puppeteer-core');
 const fs=require('fs');
 console.log('BOTVER '+BOTVER);
 const DIFF=parseInt(process.argv[2]||'1',10);
@@ -25,7 +25,7 @@ const T0=Date.now();
 const log=m=>{const l=`[${((Date.now()-T0)/1000).toFixed(1)}s] ${m}`;console.log(l);fs.appendFileSync(LOG,l+'\n');};
 fs.writeFileSync(LOG,'');
 (async()=>{
-  const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',
+  const b=await puppeteer.launch({executablePath:require('./puppeteer-core').chromePath(),headless:'new',
     args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--mute-audio']});
   const page=await b.newPage();
 if(SEED){

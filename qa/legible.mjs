@@ -8,7 +8,7 @@
 // exit 1 لو أي فحص وقع.
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
-const puppeteer = require('/home/sandbox/projects/last-train/node_modules/puppeteer-core');
+const puppeteer = require('./puppeteer-core');
 const URL = process.argv[2];
 if (!URL) { console.error('usage: node qa/legible.mjs <url> [--neg] [--neg-contrast]'); process.exit(2); }
 const NEG = process.argv.includes('--neg');
@@ -25,7 +25,7 @@ const ratio = (a, b) => { const la = L(a), lb = L(b); const hi = Math.max(la, lb
 const parseCol = s => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null;
   const p = m[1].split(',').map(v => parseFloat(v.trim())); return { rgb: [p[0], p[1], p[2]], a: p.length > 3 ? p[3] : 1 }; };
 
-const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome', headless:'new',
+const b = await puppeteer.launch({ executablePath:require('./puppeteer-core').chromePath(), headless:'new',
   args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--mute-audio'] });
 const page = await b.newPage();
 await page.setViewport({ width:360, height:740, deviceScaleFactor:DSF, isMobile:true, hasTouch:true });

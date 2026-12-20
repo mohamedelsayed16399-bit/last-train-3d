@@ -5,7 +5,7 @@
 // بس صالح للمقارنة بين نسختين ولتحديد أثقل بند.
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
-const puppeteer = require('/home/sandbox/projects/last-train/node_modules/puppeteer-core');
+const puppeteer = require('./puppeteer-core');
 const URL = process.argv[2];
 if (!URL) { console.error('usage: node qa/perf.mjs <url> [--throttle 4] [--secs 20] [--breakdown]'); process.exit(2); }
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? Number(process.argv[i + 1]) : d; };
@@ -13,7 +13,7 @@ const THROTTLE = arg('--throttle', 4), SECS = arg('--secs', 20);
 const BREAKDOWN = process.argv.includes('--breakdown');
 const NORENDER = process.argv.includes('--norender');
 
-const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome', headless:'new',
+const b = await puppeteer.launch({ executablePath:require('./puppeteer-core').chromePath(), headless:'new',
   args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--mute-audio'] });
 const page = await b.newPage();
 await page.setViewport({ width:360, height:800, deviceScaleFactor:2, isMobile:true, hasTouch:true });
