@@ -102,6 +102,9 @@ h3{font-size:16px;font-weight:700;color:#cfd6e6}
   background:rgba(8,10,15,.66);border:1px solid rgba(242,193,78,.55);color:#f2c14e;font:inherit;font-size:15px;font-weight:700}
 #btnUp.off{border-color:rgba(255,255,255,.12);color:#a2abb9}
 #btnUp svg{flex:0 0 auto}
+.ctlList{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 4px}
+.ctlList span{font-size:11px;color:#9fb0c8;background:rgba(255,255,255,.07);border-radius:6px;padding:4px 7px}
+.qBtn.on,.sBtn.on{outline:2px solid #8fe3c2}
 #objWrap{position:absolute;top:calc(88px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;
   width:min(92%,420px);text-align:center}
 #objTxt{display:inline-block;background:rgba(6,8,12,.95);border:1px solid rgba(255,255,255,.10);border-radius:12px;
@@ -280,6 +283,7 @@ h3{font-size:16px;font-weight:700;color:#cfd6e6}
       <button class="btn ghost" id="btnSound">الصوت: شغال</button>
     </div>
     <button class="btn ghost" id="btnHow">كيف تلعب</button>
+    <button class="btn ghost" id="btnSettings">الإعدادات</button>
     <p class="sub" id="saveInfo"></p>
   </div>
 </div>
@@ -317,6 +321,27 @@ h3{font-size:16px;font-weight:700;color:#cfd6e6}
   </div>
 </div>
 
+<!-- ============ SETTINGS ============ -->
+<div id="setScreen" class="screen hidden">
+  <div class="panel">
+    <h2>الإعدادات</h2>
+    <p class="sub">جودة الجرافيك</p>
+    <div class="row" id="qRow">
+      <button class="btn ghost qBtn" data-q="0">منخفض</button>
+      <button class="btn ghost qBtn" data-q="1">متوسط</button>
+      <button class="btn ghost qBtn" data-q="2">عالي</button>
+    </div>
+    <p class="sub">حساسية التصويب</p>
+    <div class="row" id="sRow">
+      <button class="btn ghost sBtn" data-s="0.7">بطيء</button>
+      <button class="btn ghost sBtn" data-s="1">عادي</button>
+      <button class="btn ghost sBtn" data-s="1.35">سريع</button>
+    </div>
+    <button class="btn ghost" id="btnSetSound">الصوت: شغال</button>
+    <button class="btn primary" id="btnSetOk">تمام</button>
+  </div>
+</div>
+
 <!-- ============ LEVEL INTRO ============ -->
 <div id="introScreen" class="screen hidden">
   <div class="panel">
@@ -344,10 +369,12 @@ h3{font-size:16px;font-weight:700;color:#cfd6e6}
     <h2>وقفة</h2>
     <p class="sub" id="pauseInfo"></p>
     <p class="sub" id="pauseObj"></p>
+    <div class="ctlList" id="pauseCtl"><span>الستيك: مشي</span><span>السحب: كاميرا</span><span>النار: ضرب</span><span>العين: تصويب</span><span>السهم: نطة/دحرجة</span><span>اليد: تفاعل</span><span>إعادة التحميل: تحت</span></div>
     <div id="perfLine" dir="ltr"></div>
     <button class="btn primary" id="btnResume">كمّل</button>
     <button class="btn ghost" id="btnQuit">القائمة الرئيسية</button>
     <button class="btn ghost" id="btnRestart">إعادة الدور</button>
+    <button class="btn ghost" id="btnPauseSet">الإعدادات</button>
   </div>
 </div>
 
@@ -398,7 +425,7 @@ var pick=function(a){return a[Math.floor(Math.random()*a.length)]};
    SAVE
 ================================================================== */
 var SAVE_KEY='lastTrain.v1';
-var save={money:0,up:{dmg:0,mag:0,hp:0,rel:0},weapons:{shotgun:false,smg:false},diff:1,sound:true,best:0};
+var save={money:0,up:{dmg:0,mag:0,hp:0,rel:0},weapons:{shotgun:false,smg:false},diff:1,sound:true,best:0,sens:1,quality:-1};
 try{var raw=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(raw&&typeof raw==='object'){
   if(typeof raw.money==='number')save.money=raw.money;
   if(raw.up)for(var k in save.up)if(typeof raw.up[k]==='number')save.up[k]=raw.up[k];
@@ -2257,8 +2284,9 @@ lookPad.addEventListener('pointermove',function(e){
   if(e.pointerId!==lookId)return;
   var dx=e.clientX-lookLast.x, dy=e.clientY-lookLast.y;
   lookLast.x=e.clientX; lookLast.y=e.clientY;
-  cam.yaw-=dx*0.0052;
-  cam.pitch=clamp(cam.pitch-dy*0.0042,-0.72,0.40);
+  var _se=(save.sens||1);
+  cam.yaw-=dx*0.0052*_se;
+  cam.pitch=clamp(cam.pitch-dy*0.0042*_se,-0.72,0.40);
 });
 function endLook(e){ if(e.pointerId===lookId)lookId=null; }
 lookPad.addEventListener('pointerup',endLook);
@@ -3699,7 +3727,7 @@ function startLevel(n){
   clearLevel();
   addGateCols();
   dressLevel(n);
-  game.level=n; game.panels=0; game.key=false; game.fireHintDone=false; game.rollHintDone=false; if(n===1)teachClear(); try{ resetBeats(n); }catch(e){} game.bossDead=false; game.winObjective=false;
+  game.level=n; idleGuardReset(); game.panels=0; game.key=false; game.fireHintDone=false; game.rollHintDone=false; if(n===1)teachClear(); try{ resetBeats(n); }catch(e){} game.bossDead=false; game.winObjective=false;
   SPAWNS=(n===1?SPAWNS_L:(n===2?SPAWNS2:SPAWNS3));
   resetPlayer();
   if(n>=2)P.pos.set(0,0,22);   // بعيد عن الحيطة الخلفية عشان الكاميرا تلاقي مكان
@@ -3723,6 +3751,36 @@ function startLevel(n){
   A.resume(); A.music();
   game.levelStartTime=game.time;
   if(n===1)A.musicCut(1.5);
+}
+// حارس البداية: لاعب واقف مكانه مينفعش يعدّ ٨٠ ثانية لوحده — زومبي واحد بيتبعتله من ورا
+var _igDone=false,_igX=null,_igZ=null;
+function idleGuardReset(){ _igDone=false; _igX=null; _igZ=null; }
+function idleGuard(){
+  if(_igDone) return;
+  if(game.level!==1){ _igDone=true; return; }
+  if(_igX===null){ _igX=P.pos.x; _igZ=P.pos.z; return; }
+  if(game.levelTime<4) return;
+  if(Math.hypot(P.pos.x-_igX,P.pos.z-_igZ)>1.5){ _igDone=true; return; }   // اللاعب بيمشي: مفيش تدخّل
+  if(nearestZombieDist()>12){
+    // ندوّر على أول نقطة فاضية على بعد ٧ متر حوالين اللاعب — قدامه الأول عشان يشوفها جاية
+    var fx=-Math.sin(cam.yaw), fz=-Math.cos(cam.yaw);
+    var dirs=[[fx,fz],[fx*0.7+fz*0.7,fz*0.7-fx*0.7],[fx*0.7-fz*0.7,fz*0.7+fx*0.7],[-fx,-fz],[fz,-fx],[-fz,fx],[1,0],[-1,0],[0,1],[0,-1]];
+    var spot=null;
+    for(var di=0;di<dirs.length&&!spot;di++){
+      var nx=P.pos.x+dirs[di][0]*4.2, nz=P.pos.z+dirs[di][1]*4.2;
+      var blocked=false;
+      try{ blocked=blockedAt(nx,nz,0.6); }catch(e){ blocked=false; }
+      if(!blocked) spot=[nx,nz];
+    }
+    if(spot){
+      var zg=spawnZombie('walker', spot[0], spot[1]);
+      zg.state='chase'; zg.calm=false; zg.speed=Math.max(zg.speed||0.6,2.0);
+      zg.lastSeen={x:P.pos.x,z:P.pos.z};
+      toast('حاجة جاية ناحيتك — اتحرك',2800);
+      try{ if(A.groan) A.groan(); }catch(e){}
+    }
+  }
+  _igDone=true;
 }
 function spawnAtRandom(initial){
   var best=null,bd=-1;
@@ -3957,7 +4015,7 @@ qs('#btnUp').addEventListener('pointerdown',function(e){ e.preventDefault(); e.s
 /* ==================================================================
    الشاشات
 ================================================================== */
-var SCREENS=['#loading','#menu','#diffScreen','#howScreen','#introScreen','#shopScreen','#pauseScreen','#overScreen','#winScreen'];
+var SCREENS=['#loading','#menu','#diffScreen','#howScreen','#setScreen','#introScreen','#shopScreen','#pauseScreen','#overScreen','#winScreen'];
 function show(id){ var e=qs(id); if(e)e.classList.remove('hidden'); }
 function hide(id){ var e=qs(id); if(e)e.classList.add('hidden'); }
 function hideAll(){ SCREENS.forEach(function(s){hide(s)}); }
@@ -4030,6 +4088,25 @@ qs('#btnDiff').addEventListener('click',function(){ A.ui(); hideAll(); show('#di
 qs('#btnSound').addEventListener('click',function(){ save.sound=!save.sound; A.on=save.sound; setMaster(); persist(); updateMenuInfo(); A.ui(); });
 function setMaster(){ try{ if(A.master&&A.ctx) A.master.gain.setTargetAtTime(A.on?0.8:0.0, A.ctx.currentTime, 0.05); }catch(e){} }
 qs('#btnHow').addEventListener('click',function(){ A.ui(); hideAll(); show('#howScreen'); });
+// ---------- الإعدادات ----------
+var setReturn='#menu';
+function syncSetUI(){
+  var qs2=document.querySelectorAll('.qBtn'), ss=document.querySelectorAll('.sBtn');
+  for(var i=0;i<qs2.length;i++) qs2[i].classList.toggle('on', parseInt(qs2[i].dataset.q,10)===(save.quality>=0?save.quality:QUALITY.level));
+  for(var j=0;j<ss.length;j++) ss[j].classList.toggle('on', Math.abs(parseFloat(ss[j].dataset.s)-(save.sens||1))<0.01);
+  var b=qs('#btnSetSound'); if(b) b.textContent='الصوت: '+(save.sound?'شغال':'مقفول');
+}
+function openSettings(from){ setReturn=from||'#menu'; syncSetUI(); hideAll(); show('#setScreen'); }
+qs('#btnSettings').addEventListener('click',function(){ A.ui(); openSettings('#menu'); });
+qs('#btnPauseSet').addEventListener('click',function(){ A.ui(); openSettings('#pauseScreen'); });
+qs('#btnSetOk').addEventListener('click',function(){ A.ui(); hideAll(); show(setReturn); syncSetUI(); });
+qs('#btnSetSound').addEventListener('click',function(){ save.sound=!save.sound; A.on=save.sound; setMaster(); persist(); syncSetUI(); A.ui(); });
+var _qBtns=document.querySelectorAll('.qBtn');
+for(var _qi=0;_qi<_qBtns.length;_qi++){ (function(btn){ btn.addEventListener('click',function(){
+  save.quality=parseInt(btn.dataset.q,10); QUALITY.level=save.quality; applyQuality(); persist(); syncSetUI(); A.ui(); }); })(_qBtns[_qi]); }
+var _sBtns=document.querySelectorAll('.sBtn');
+for(var _si=0;_si<_sBtns.length;_si++){ (function(btn){ btn.addEventListener('click',function(){
+  save.sens=parseFloat(btn.dataset.s); persist(); syncSetUI(); A.ui(); }); })(_sBtns[_si]); }
 qs('#btnHowOk').addEventListener('click',function(){ A.ui(); hideAll(); show('#menu'); });
 qs('#btnDiffOk').addEventListener('click',function(){ A.ui(); hideAll(); show('#menu'); qs('#btnDiff').textContent='الصعوبة: '+DIFF[save.diff].name; });
 qsa('.diffCard').forEach(function(c){
@@ -4197,8 +4274,10 @@ function measurePerf(dt){
     if(DBG||game.state==='paused'){ perf.ms=0; perf.msMax=0; perf.n=0; }
     perf.acc=0; perf.frames=0;
     perf.cool-=1;
+    if(save.quality<0){
     if(perf.fps<27&&QUALITY.level>0&&perf.cool<=0){ QUALITY.level--; applyQuality(); perf.cool=4; }
     else if(perf.fps>52&&QUALITY.level<2&&perf.cool<=0){ QUALITY.level++; applyQuality(); perf.cool=8; }
+    }
   }
 }
 function writePerfLine(){
@@ -4255,6 +4334,7 @@ function loop(t){
     updateZombies(dt);
     updateCoins(dt);
     updateSpawner(dt);
+    idleGuard();
     updateBeats();
     updateInteractions(dt);
     updateSurvivor(dt);
@@ -4358,6 +4438,7 @@ function init(){
     if(_L&&_L.parent===scene)BASE.add(_L);
   }
   applyQuality();
+  if(save.quality>=0){ QUALITY.level=save.quality; applyQuality(); }
   A.on=save.sound;
   updateMoneyHUD(); updateAmmoHUD(); updateHpHUD();
   updateMenuInfo();
@@ -4371,7 +4452,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pointerdown',function once(){ A.init(); A.resume(); window.removeEventListener('pointerdown',once); });
 
 /* أدوات تجربة داخلية */
-window.BUILD='v194-2026-12-21';window.FINGERPRINT='9b3fd683';   // ختم البيلد — __qaStamp() بيقراه
+window.BUILD='v197-2026-12-21';window.FINGERPRINT='6184553a';   // ختم البيلد — __qaStamp() بيقراه
 window.__qaStamp=function(){ try{ return {build:String(window.BUILD), source:'window.BUILD', waitedMs:0, models:(function(){ try{ return !!(MODELS.zombie&&MODELS.human); }catch(e){ return null; } })()}; }catch(e){ return {build:'ERR', source:'error', waitedMs:0}; } };
 window.__LT={
   scene:function(){return scene;},
